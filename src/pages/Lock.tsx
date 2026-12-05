@@ -35,7 +35,7 @@ export default function Lock() {
   });
 
   const key = (label: string, onClick: () => void, aria?: string) => (
-    <button className="btn num" style={{ minHeight: 68, fontSize: 28, borderRadius: 24 }} onClick={onClick} aria-label={aria ?? label}>
+    <button key={label} className="btn num" style={{ minHeight: 68, fontSize: 28, borderRadius: 24 }} onClick={onClick} aria-label={aria ?? label}>
       {label}
     </button>
   );

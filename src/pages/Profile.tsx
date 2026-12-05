@@ -13,6 +13,7 @@ import { FOOD_HOURS, WATER_GAPS, hourLabel, reminderTimes, remindersOn, reminder
 import { TOKEN_URL, connect, disconnect, syncNow, useSync } from '../lib/sync';
 import { ACCENTS, BOOSTS, BOTTLES, CARDS, ORDER_LABEL, QUICK_ACTIONS, SIZES, usePrefs, type Card } from '../lib/prefs';
 import WhatsNew from '../components/WhatsNew';
+import { dayKind, dayLabel, nextTermStart } from '../lib/school';
 
 const TONE = { fuel: 'var(--fuel)', protein: 'var(--pro)', sand: 'var(--carb)', ink: 'var(--ink)' };
 
@@ -104,6 +105,9 @@ export default function ProfilePage() {
         <Section title="Sync between devices" hint={syncHint} hintColor={sync.status === 'error' && sync.kind !== 'offline' ? 'var(--danger)' : sync.conn ? 'var(--pro)' : undefined} open={open === 'sync'}>
           <SyncForm />
         </Section>
+        <Section title="School" hint={s.settings.school ? schoolHint(s.days[todayKey()]?.school) : 'Off'} open={open === 'school'}>
+          <SchoolForm />
+        </Section>
         <Section title="Food-quality checks" hint={`${s.settings.checks.length} checks`} open={open === 'checks'}>
           <ChecksForm />
         </Section>
@@ -137,6 +141,58 @@ function Tile({ v, l, color }: { v: number; l: string; color?: string }) {
       <span className="num" style={{ fontSize: 30, lineHeight: 1, color }}>{v}</span>
       <span className="mono mut" style={{ fontSize: 10 }}>{l}</span>
     </div>
+  );
+}
+
+/** Today's kind of day, short, for the School row. */
+function schoolHint(mark?: boolean): string {
+  const k = dayKind(todayKey(), mark);
+  return k === 'school' ? 'School day' : k === 'holidays' ? 'Holidays' : k === 'weekend' ? 'Weekend' : k === 'public-holiday' ? 'Public holiday' : 'Day off';
+}
+
+function Toggle({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="row" style={{ gap: 12 }}>
+      <span className="grow stack" style={{ gap: 2 }}>
+        <span>{label}</span>
+        <span className="small mut">{hint}</span>
+      </span>
+      <button className="switch" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} />
+    </div>
+  );
+}
+
+function SchoolForm() {
+  const s = useStore();
+  const today = todayKey();
+  const mark = s.days[today]?.school;
+  const on = s.settings.school;
+  const kind = dayKind(today, undefined, on);
+  const next = nextTermStart(today);
+  return (
+    <>
+      <Toggle
+        label="Use the school calendar"
+        hint="NSW public school terms (Eastern division) and Melonba High’s bell times."
+        on={on}
+        onChange={(v) => s.setSettings({ school: v })}
+      />
+      {on && (
+        <>
+          <p className="small mut">
+            Today: {dayLabel(today, mark)}.{kind === 'school' && next ? '' : next ? ` Next term starts ${fmtDate(next, { weekday: 'long', day: 'numeric', month: 'long' })}.` : ''}
+          </p>
+          {kind === 'school' ? (
+            <Toggle label="Not at school today" hint="Sick, excursion or a pupil-free day." on={mark === false} onChange={(v) => s.setSchool(today, v ? false : undefined)} />
+          ) : (
+            <Toggle label="At school today anyway" hint="A make-up day or school event." on={mark === true} onChange={(v) => s.setSchool(today, v ? true : undefined)} />
+          )}
+          <p className="small mut">
+            On school days reminders wait until the last bell, Close the gap sticks to food you can pack, and the time picker offers your two lunch breaks. Food you log after school without picking a time is counted as eaten at school, so your coach doesn’t read it as eating late.
+          </p>
+        </>
+      )}
+    </>
   );
 }
 

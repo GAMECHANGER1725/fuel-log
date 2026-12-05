@@ -3,6 +3,7 @@
 // ponytail: no server, so this only runs while the app is open (or alive in the background).
 // Reminders when the app is fully closed need Web Push from a server (e.g. a Cloudflare Worker cron).
 
+import { atSchoolAt } from './school';
 import { useStore } from './store';
 import { keyOf, todayKey } from './dates';
 import { dayTargets, dayTotals } from './nutrition';
@@ -134,6 +135,9 @@ function tick() {
   const r = read();
   const s = useStore.getState();
   const glasses = s.days[todayKey()]?.water ?? 0;
+  // Phones are away at school and a notification there could be seen by anyone: wait until the last bell.
+  const d = new Date(now);
+  if (atSchoolAt(todayKey(), d.getHours() * 60 + d.getMinutes(), s.days[todayKey()]?.school, s.settings.school)) return;
   if (waterDue(now, r.lastWaterAt, r.lastWaterRemind, glasses, Math.round(s.settings.waterL * 4), r.waterGapH * HOUR)) {
     patch({ lastWaterRemind: now });
     notify('Drink some water', glasses ? `You've had ${glasses * 250} ml today. Time for a glass.` : 'No water logged yet today. Time for a glass.', 'water');

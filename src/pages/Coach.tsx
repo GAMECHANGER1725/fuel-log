@@ -51,8 +51,9 @@ function FromLog() {
   const days = useStore((s) => s.days);
   const T = useStore((s) => s.settings.targets);
   const unit = useStore((s) => s.settings.unit);
+  const schoolOn = useStore((s) => s.settings.school);
   const today = useToday();
-  const list = insights(days, today, T, (k) => `${energy(k, unit)} ${unit}`);
+  const list = insights(days, today, T, (k) => `${energy(k, unit)} ${unit}`, schoolOn);
   if (!list.length) return null;
   return (
     <section className="card stack" style={{ gap: 10 }}>

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useStore } from '../lib/store';
-import { fmtDate, todayKey } from '../lib/dates';
+import { atOn, fmtDate, todayKey } from '../lib/dates';
+import { clockOf } from '../lib/school';
 import { BROWSE, FOODS, FOOD_SORTS, browseFoods, foodMacros, proteinPer100kcal, searchFoods, sortFoods, type Browse } from '../lib/foods';
 import { searchProducts } from '../lib/off';
 import { coverage, dayTargets, dayTotals, energy, fmt, forGrams, scale, KJ } from '../lib/nutrition';
 import { XP } from '../lib/game';
 import type { Food, Macros, Source } from '../lib/types';
-import { Icon, MacroGrid, SERVING_PRESETS, Sheet, Stepper, TimeField, go, toast, toastAdded, useAutosave, useEatenAt, useRoute, useToday } from '../components/ui';
+import { Icon, MacroGrid, SERVING_PRESETS, Sheet, Stepper, TimeField, go, toast, toastAdded, useAutosave, useEatenAt, useRoute, useToday, pickedTime } from '../components/ui';
 import { hasSheetDraft, useDraft, type ManualDraft } from '../lib/draft';
 import Scanner from '../components/Scanner';
 import AiSheet from '../components/AiSheet';
@@ -22,6 +23,9 @@ export default function FoodPage() {
   const today = useToday();
   const { params } = useRoute();
   const date = params.get('d') ?? today;
+  // #/food?at=10:50 (from "Back from school"): everything logged from this page counts at that time.
+  const atParam = pickedTime();
+  const at = atParam ? atOn(date, atParam) : undefined;
   // The search text is kept as a draft (lib/draft.ts) so it is still here when you come back to this page.
   const [q, setQ0] = useState(() => useDraft.getState().q);
   const setQ = (v: string) => {
@@ -99,7 +103,7 @@ export default function FoodPage() {
   );
   const usual = useMemo(() => mealGroups(s.days, today), [s.days, today]);
   const logMeal = (g: MealGroup) => {
-    const ids = s.addEntries(date, g.items.map(({ name, serving, base, qty, source, foodId }) => ({ name, serving, base, qty, source, foodId })));
+    const ids = s.addEntries(date, g.items.map(({ name, serving, base, qty, source, foodId }) => ({ name, serving, base, qty, source, foodId })), [], at);
     useDraft.getState().setQ('');
     toastAdded(`Added ${g.items.length} items`, Math.min(g.items.length, XP.mealCap) * XP.meal, date, ids);
     back();
@@ -110,7 +114,7 @@ export default function FoodPage() {
   const quickAdd = (food: Food, source: Source) => {
     const f = withEdit(food, s.recipeEdits);
     const qty = lastQty(s.days, today, f.name, f.serving);
-    const ids = s.addEntries(date, [{ name: f.name, serving: f.serving, base: foodMacros(f), qty, source, foodId: f.id }], [f]);
+    const ids = s.addEntries(date, [{ name: f.name, serving: f.serving, base: foodMacros(f), qty, source, foodId: f.id }], [f], at);
     useDraft.getState().setQ('');
     toastAdded(`Added ${qty !== 1 ? `${qty}× ` : ''}${f.name}`, XP.meal + (source === 'scan' ? XP.scan : 0), date, ids);
   };
@@ -161,7 +165,7 @@ export default function FoodPage() {
     <>
       <header className="head">
         <div className="stack" style={{ gap: 2 }}>
-          <span className="mono mut">{date === today ? 'Logging now' : `Adding to ${fmtDate(date, { weekday: 'short', day: 'numeric', month: 'short' })}`}</span>
+          <span className="mono mut">{atParam ? `Logging for ${clockOf(+atParam.slice(0, 2) * 60 + +atParam.slice(3))}${date === today ? '' : `, ${fmtDate(date, { weekday: 'short', day: 'numeric', month: 'short' })}`}` : date === today ? 'Logging now' : `Adding to ${fmtDate(date, { weekday: 'short', day: 'numeric', month: 'short' })}`}</span>
           <h1 className="title">Add food</h1>
           <StillToGo date={date} />
         </div>
@@ -371,7 +375,7 @@ function AddSheet({ date, picked, onClose }: { date: string; picked: Picked; onC
       )}
       <MacroGrid {...m} unit={s.settings.unit} />
       <Coverage m={m} date={date} />
-      <TimeField value={when.hhmm} onChange={when.setHhmm} />
+      <TimeField value={when.hhmm} onChange={when.setHhmm} date={date} />
       {recipe && (
         <details className="rule">
           <summary style={{ minHeight: 48, display: 'flex', alignItems: 'center', cursor: 'pointer', fontWeight: 600 }}>Recipe and method</summary>
@@ -386,7 +390,7 @@ function AddSheet({ date, picked, onClose }: { date: string; picked: Picked; onC
           style={{ width: 52, padding: 0, ...(fav ? { color: 'var(--fuel)', borderColor: 'var(--fuel)' } : {}) }}
           onClick={() => s.toggleFavourite(food)}
         >
-          <Icon name="star" size={18} />
+          <Icon name="star" size={18} filled={fav} />
         </button>
         <button className="btn primary grow" style={{ minHeight: 52 }} onClick={add}>Add · +{xp} XP</button>
       </div>
@@ -451,7 +455,7 @@ function ManualSheet({ date, initialName = '', onClose }: { date: string; initia
         <label className="field"><span>Carbs (g)</span><input className="input" inputMode="decimal" type="number" min="0" value={f.carbs} onChange={set('carbs')} /></label>
         <label className="field"><span>Fat (g)</span><input className="input" inputMode="decimal" type="number" min="0" value={f.fat} onChange={set('fat')} /></label>
       </div>
-      <TimeField value={when.hhmm} onChange={when.setHhmm} />
+      <TimeField value={when.hhmm} onChange={when.setHhmm} date={date} />
       <label className="row small"><input type="checkbox" checked={f.fav} onChange={set('fav')} style={{ width: 20, height: 20, accentColor: 'var(--fuel)' }} /> Save as a favourite for one-tap adding</label>
       <button className="btn primary block" disabled={!ok} onClick={save}>Add · +{XP.meal} XP</button>
       <button className="btn block" disabled={!ok || !f.name.trim()} onClick={saveOnly}><Icon name="star" size={16} /> Save as favourite only (don’t log)</button>

@@ -206,7 +206,7 @@ export default function AiSheet({ mode, date, initialText = '', onClose }: { mod
           </div>
           <button className="btn dashed" onClick={() => setRows([...rows, { name: '', portion: '__new', kcal: 0, protein: 0, carbs: 0, fat: 0, qty: 1, removed: false }])}>+ Add something it missed</button>
           <MacroGrid {...total} unit={s.settings.unit} />
-          <TimeField value={when.hhmm} onChange={when.setHhmm} />
+          <TimeField value={when.hhmm} onChange={when.setHhmm} date={date} />
           <div className="row">
             <button className="btn" onClick={() => setResult(null)}>Retry</button>
             <button

@@ -7,6 +7,7 @@ import { XP, nextBadge } from '../lib/game';
 import type { Entry, Food } from '../lib/types';
 import { Bar, Icon, MacroGrid, Rings, SERVING_PRESETS, Sheet, Stepper, TimeField, go, toast, toastAdded, useEatenAt, useGame, useLongPress, useNow, useRoute, useSwipe, useToday } from '../components/ui';
 import RecipeView from '../components/RecipeView';
+import { atSchoolAt, backFromSchool, clockOf, hhmmOfMinutes, schoolSlots } from '../lib/school';
 import { recipeFor, withEdit } from '../lib/recipes';
 import { usePrefs, type Card, type OrderCard } from '../lib/prefs';
 import { SECTION_LABEL, combineAsFood, daySummary, drinkMl, eatenByTime, lastQty, lastSection, logSections, mealProteinGoal, proteinMeals } from '../lib/meals';
@@ -57,8 +58,8 @@ export default function Today() {
     return () => document.removeEventListener('keydown', onKey);
   }, [date, isToday, today]);
   const now = new Date(useNow());
-  const weekday = now.getDay() >= 1 && now.getDay() <= 5;
-  const atSchool = isToday && weekday && now.getHours() >= 8 && now.getHours() < 15;
+  // During school hours on a school day (lib/school.ts), suggestions are things you can pack.
+  const atSchool = isToday && atSchoolAt(date, now.getHours() * 60 + now.getMinutes(), day.school, s.settings.school);
   const need = remaining(T, t);
   const focus = gapFocus(need, T);
   const hour = now.getHours() + now.getMinutes() / 60;
@@ -92,8 +93,10 @@ export default function Today() {
 
   const sections = logSections(day.entries);
   const mealGoal = mealProteinGoal(s.profile.weightKg);
-  const pace = isToday && kLeft > 0 ? paceGap(t.kcal, T.kcal, hour) : null;
-  const yesterdayByNow = isToday ? eatenByTime(s.days, addDays(today, -1), now.getTime()) : null;
+  // No pace nag at school or straight after it, before the school food is logged (phones are away at school).
+  const schoolCatchUp = isToday && (atSchool || backFromSchool(date, now, s.days[date], s.settings.school));
+  const pace = isToday && kLeft > 0 && !schoolCatchUp ? paceGap(t.kcal, T.kcal, hour) : null;
+  const yesterdayByNow = isToday && !schoolCatchUp ? eatenByTime(s.days, addDays(today, -1), now.getTime()) : null;
   // Shortcut from the app icon: #/today?add=water adds a glass. The hash check stops StrictMode's re-run adding two.
   const addParam = params.get('add');
   useEffect(() => {
@@ -181,9 +184,9 @@ export default function Today() {
                 <div key={f.id} className="stack" style={{ gap: 6 }}>
                   <div className="row" style={{ gap: 6 }}>
                     <button
-                      className="btn dark grow"
+                      className="btn dark grow wrap"
                       aria-expanded={isOpen}
-                      style={{ justifyContent: 'space-between', minHeight: 48, fontWeight: 500, whiteSpace: 'normal', textAlign: 'left', gap: 8 }}
+                      style={{ justifyContent: 'space-between', minHeight: 48, fontWeight: 500, textAlign: 'left', gap: 8 }}
                       onClick={() => setOpen(isOpen ? null : f.id)}
                     >
                       <span className="stack" style={{ gap: 2, minWidth: 0 }}>
@@ -195,7 +198,7 @@ export default function Today() {
                     <button className="btn dark icon" aria-label={`Log ${f.name}`} onClick={() => addFood(f)}>+</button>
                     <button
                       className="btn dark icon sm"
-                      style={{ width: 34 }}
+                      style={{ width: 38 }}
                       aria-label={`Don't suggest ${f.name}`}
                       onClick={() => {
                         toggleSuggest(f.name);
@@ -479,12 +482,12 @@ export default function Today() {
               <Rings kcal={t.kcal} kcalMax={T.kcal} protein={t.protein} proteinMax={T.protein}>
                 {ring === 'eaten' ? (
                   <>
-                    <span className="num" style={{ fontSize: 'clamp(26px, 9.5vw, 40px)', lineHeight: 0.95 }}>{energy(t.kcal, unit)}</span>
+                    <span className="num" style={{ fontSize: 'clamp(20px, 7.5vw, 32px)', lineHeight: 0.95 }}>{energy(t.kcal, unit)}</span>
                     <span className="mono mut" style={{ fontSize: 10 }}>{unit} eaten</span>
                   </>
                 ) : (
                   <>
-                    <span className="num" style={{ fontSize: 'clamp(26px, 9.5vw, 40px)', lineHeight: 0.95 }}>{kLeft > 0 ? energy(kLeft, unit) : '✓'}</span>
+                    <span className="num" style={{ fontSize: 'clamp(20px, 7.5vw, 32px)', lineHeight: 0.95 }}>{kLeft > 0 ? energy(kLeft, unit) : '✓'}</span>
                     <span className="mono mut" style={{ fontSize: 10 }}>{kLeft > 0 ? `${unit} to go` : 'target hit'}</span>
                   </>
                 )}
@@ -493,7 +496,7 @@ export default function Today() {
             <div className="stack grow" style={{ gap: 12 }}>
               <div className="stack" style={{ gap: 2 }}>
                 <span className="mono fuel">Energy</span>
-                <span><span className="num" style={{ fontSize: 24 }}>{energy(t.kcal, unit)}</span><span className="mut small"> / {energy(T.kcal, unit)} {unit}</span></span>
+                <span><span className="num" style={{ fontSize: 24 }}>{energy(t.kcal, unit)}</span><span className="mut small" style={{ whiteSpace: 'nowrap' }}> / {energy(T.kcal, unit)} {unit}</span></span>
                 {pace !== null && (
                   <span className="small" style={{ color: pace < -150 ? 'var(--warn)' : 'var(--mut)' }}>
                     {pace < -150 ? `${energy(-pace, unit)} ${unit} behind pace` : pace > 150 ? `${energy(pace, unit)} ${unit} ahead of pace` : 'On pace'}
@@ -555,6 +558,8 @@ export default function Today() {
           </a>
         )}
 
+        {isToday && backFromSchool(date, now, s.days[date], s.settings.school) && <BackFromSchool date={date} />}
+
         {order.map((id) => <Fragment key={id}>{cards[id]}</Fragment>)}
 
         <a href="#/profile?open=display" className="btn sm" style={{ alignSelf: 'center' }}><Icon name="pencil" size={14} /> Customise this page</a>
@@ -563,6 +568,32 @@ export default function Today() {
       {editing && <EditSheet date={date} entry={editing} onClose={() => setEditing(null)} />}
       {saving && <SaveMealSheet entries={saving} onClose={() => setSaving(null)} onSaved={() => { setSaving(null); setPicked(null); }} />}
     </>
+  );
+}
+
+/**
+ * After school on a school day with nothing logged during school hours: phones are away at school, so this is
+ * when school food gets logged. Each button opens Add food with the time set to that lunch break.
+ */
+function BackFromSchool({ date }: { date: string }) {
+  const setSchool = useStore((s) => s.setSchool);
+  return (
+    <section className="card tight stack" style={{ gap: 10, boxShadow: 'inset 0 0 0 1.5px var(--fuel)' }}>
+      <div className="stack" style={{ gap: 2 }}>
+        <span className="bold">Back from school?</span>
+        <span className="small mut">Log what you ate there at the time you ate it, so your coach doesn’t think you ate it all after school.</span>
+      </div>
+      <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+        {schoolSlots(date).map((x) => (
+          <a key={x.label} className="btn sm fuel" href={`#/food?at=${hhmmOfMinutes(x.minutes)}`}>
+            {x.label} · {clockOf(x.minutes)}
+          </a>
+        ))}
+        <button className="btn sm ghost" onClick={() => { setSchool(date, false); toast('Marked as no school today', 0, { label: 'Undo', run: () => useStore.getState().setSchool(date, undefined) }); }}>
+          No school today
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -741,7 +772,7 @@ function EditSheet({ date, entry, onClose }: { date: string; entry: Entry; onClo
       </div>
       <Stepper value={qty} onChange={setQty} label="servings" presets={SERVING_PRESETS} />
       <MacroGrid {...m} unit={s.settings.unit} />
-      <TimeField value={when.hhmm} onChange={when.setHhmm} />
+      <TimeField value={when.hhmm} onChange={when.setHhmm} date={day} />
       <label className="field">
         <span>Day eaten</span>
         <input className="input" type="date" max={today} value={day} onChange={(e) => e.target.value && setDay(e.target.value <= today ? e.target.value : today)} aria-label="Day eaten" />
@@ -781,7 +812,7 @@ function EditSheet({ date, entry, onClose }: { date: string; entry: Entry; onClo
             toast(fav ? 'Removed from favourites' : 'Saved to favourites');
           }}
         >
-          <Icon name="star" size={18} />
+          <Icon name="star" size={18} filled={fav} />
         </button>
         <button
           className="btn primary grow"

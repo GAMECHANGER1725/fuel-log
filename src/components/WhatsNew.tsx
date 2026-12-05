@@ -2,9 +2,11 @@ import { Sheet } from './ui';
 import { usePrefs } from '../lib/prefs';
 
 /** Bump when there is something new to show; the sheet opens once per device for each id. */
-export const NEWS_ID = '2026-10-29c';
+export const NEWS_ID = '2026-12-05';
 
 const NEWS: [title: string, body: string, href?: string][] = [
+  ['School days', 'Fuel Log now knows NSW term dates and your bell times. After school, Today asks what you ate at school and logs it at Lunch 1 or Lunch 2, and the time picker has both lunches. Food logged after school without a time counts as eaten at school, so the coach stops thinking you eat late. Reminders stay quiet in class.', '#/profile?open=school'],
+  ['Tidier screens', 'Messages no longer squash into a blob (like the one after starring a food), the ✕ buttons are visible again, long names and buttons wrap properly, and the ring number fits inside the ring.'],
   ['Training days', 'Tap Training day on Today to add 200 to 500 kcal to that day’s target (size in Profile). The week strip marks boosted days and days with a note.'],
   ['Goal weight', 'Progress shows how far you are toward your goal weight, and you can share this week vs last as text.', '#/progress'],
   ['Your checks, your bottle', 'Write your own food-quality checks, and pick a bottle size so one tap logs a whole bottle of water.', '#/profile?open=checks'],

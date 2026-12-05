@@ -18,6 +18,7 @@ import { dayTotals, entryMacros, r1 } from './nutrition';
 import { trendLine, weeklyRate } from './targets';
 import { AiError, complete, jsonRule, parseJson, type AiConfig, type Body } from './ai';
 import { dataOf, useStore } from './store';
+import { atSchoolAt, dayLabel, isSchoolDay, schoolFoodIds, withSchoolTimes } from './school';
 
 // ----- Snapshot: what the coach gets to see ---------------------------------------
 
@@ -33,6 +34,10 @@ export interface DaySummary extends Macros {
   last: string;
   /** Litres of water logged that day. */
   waterL: number;
+  /** A school day on the calendar (and not marked off). */
+  school: boolean;
+  /** kcal logged straight after school without a time picked: probably eaten at school (counted at lunch in the timing above). */
+  schoolFoodLate: number;
 }
 
 export interface Snapshot {
@@ -40,6 +45,8 @@ export interface Snapshot {
   /** Local clock time, e.g. "16:05". */
   now: string;
   weekday: string;
+  /** What kind of day today is, e.g. "school day, 8:40 am to 2:50 pm" or "school holidays, back Wed 3 Feb". */
+  day: string;
   atSchool: boolean;
   profile: { age: number; sex: string; heightCm: number; weightKg: number; goalKg: number | null; activity: string };
   targets: Macros;
@@ -51,9 +58,9 @@ export interface Snapshot {
   loggedDays7: number;
   avg7: Macros | null;
   avg14: Macros | null;
-  /** Average kcal on school days vs weekends over the last 14 days. */
-  weekdayKcal: number | null;
-  weekendKcal: number | null;
+  /** Average kcal on school days vs days off (weekends, holidays) over the last 14 days. */
+  schoolDayKcal: number | null;
+  offDayKcal: number | null;
   weighIns: { date: string; kg: number; trend: number }[];
   /** kg per week, from the weigh-ins. */
   rate: number | null;
@@ -80,9 +87,11 @@ const avg = (xs: Macros[]): Macros | null =>
       }
     : null;
 
-function summarise(date: string, day: DayLog): DaySummary {
-  const { entries } = day;
+function summarise(date: string, day: DayLog, schoolOn: boolean): DaySummary {
   const t = dayTotals(day);
+  // Food eaten at school is often logged after it (phones are away): count it at lunch for the timing.
+  const late = schoolFoodIds(date, day, schoolOn);
+  const entries = withSchoolTimes(date, day, schoolOn);
   const sorted = [...entries].sort((a, b) => a.at - b.at);
   let meals = 0;
   let prev = -Infinity;
@@ -104,17 +113,19 @@ function summarise(date: string, day: DayLog): DaySummary {
     first: sorted.length ? clock(sorted[0].at) : '',
     last: sorted.length ? clock(sorted[sorted.length - 1].at) : '',
     waterL: day.water * 0.25,
+    school: isSchoolDay(date, day.school, schoolOn),
+    schoolFoodLate: Math.round(day.entries.filter((e) => late.has(e.id)).reduce((a, e) => a + entryMacros(e).kcal, 0)),
   };
 }
 
 export function snapshot(d: AppData, now = new Date()): Snapshot {
   const today = keyOf(now);
   const past = Array.from({ length: 14 }, (_, i) => addDays(today, -i - 1));
-  const days = past.filter((k) => d.days[k]?.entries.length).map((k) => summarise(k, d.days[k]));
+  const on = d.settings.school;
+  const days = past.filter((k) => d.days[k]?.entries.length).map((k) => summarise(k, d.days[k], on));
   const last7 = days.filter((x) => daysBetween(x.date, today) <= 7);
-  const isWeekend = (k: string) => [0, 6].includes(new Date(`${k}T12:00:00`).getDay());
-  const wk = days.filter((x) => !isWeekend(x.date));
-  const we = days.filter((x) => isWeekend(x.date));
+  const wk = days.filter((x) => x.school);
+  const we = days.filter((x) => !x.school);
 
   const counts = new Map<string, number>();
   for (let i = 0; i < 28; i++)
@@ -126,13 +137,14 @@ export function snapshot(d: AppData, now = new Date()): Snapshot {
   const T = d.settings.targets;
   const latest = d.weighIns[d.weighIns.length - 1];
   const hour = now.getHours();
-  const weekdayNum = now.getDay();
+  const mark = d.days[today]?.school;
 
   return {
     today,
     now: `${hour}:${pad(now.getMinutes())}`,
     weekday: now.toLocaleDateString('en-AU', { weekday: 'long' }),
-    atSchool: weekdayNum >= 1 && weekdayNum <= 5 && hour >= 8 && hour < 15,
+    day: dayLabel(today, mark, on),
+    atSchool: atSchoolAt(today, hour * 60 + now.getMinutes(), mark, on),
     profile: {
       age: d.profile.age,
       sex: d.profile.sex,
@@ -149,8 +161,8 @@ export function snapshot(d: AppData, now = new Date()): Snapshot {
     loggedDays7: last7.length,
     avg7: avg(last7),
     avg14: avg(days),
-    weekdayKcal: avg(wk)?.kcal ?? null,
-    weekendKcal: avg(we)?.kcal ?? null,
+    schoolDayKcal: avg(wk)?.kcal ?? null,
+    offDayKcal: avg(we)?.kcal ?? null,
     weighIns: trendLine(d.weighIns)
       .filter((w) => daysBetween(w.date, today) <= 35)
       .map((w) => ({ date: w.date, kg: w.kg, trend: r1(w.trend) })),
@@ -243,6 +255,7 @@ export function guardTargets(cur: Macros, proposed: Partial<Macros>, weightKg: n
 const WHO = [
   'You are the personal nutrition coach inside Fuel Log, a food tracker used by ONE person: a teenage boy in Australia who is tall and lean for his height and is trying to gain weight healthily (a lean bulk) while growing and going to the gym.',
   'He is vegetarian: eggs and dairy are fine, but never meat, fish, seafood, gelatine or anything made from them. He eats a lot of Gujarati/Indian home food (rotli, dal, shaak, thepla, rice, kadhi, poha, upma) and normal Australian supermarket food.',
+  'School: he goes to a NSW public high school. School runs 8:40 am to 2:50 pm (2:20 pm on Tuesdays) with two lunch breaks (about 10:50 am and 1:20 pm; 10:20 am and 12:50 pm on Tuesdays) and no recess. Phones are banned at school and he keeps his log private, so he cannot log during the day: food eaten at school is often logged in one go after he gets home (around 3–4:30 pm). Never read food logged in that window on a school day as eating late, as skipping lunch, or as one huge after-school meal; it is usually his school food. Holidays and weekends have no such pattern.',
   'His biggest problem is getting ENOUGH food in: big meals fill him up, so calorie-dense and drinkable food works best for him.',
   'Speak to him directly as "you", like a supportive but honest coach. Plain Australian English, short sentences, no jargon, no emojis, no markdown headings. Talk about food and habits, never about his body or how he looks, and never call him "underweight" or "skinny".',
   'Use only the data you are given. Never make up numbers. If the data is thin, say so.',
@@ -250,10 +263,10 @@ const WHO = [
 ];
 
 const LEGEND = [
-  'SNAPSHOT LEGEND: kcal = kilocalories; protein, carbs and fat are grams. now = local 24 h time.',
+  'SNAPSHOT LEGEND: kcal = kilocalories; protein, carbs and fat are grams. now = local 24 h time. day = what kind of day today is (school day with its hours, weekend, school holidays, public holiday, or not at school). atSchool = he is at school right now.',
   'targets = his current daily goals. soFar = eaten today so far; left = targets minus soFar, never below 0.',
-  'days = past days that have food logged (newest first, today excluded; unlogged days are missing, not zero). meals = eating occasions (items within 45 min count as one). beforeThree = fraction 0–1 of that day\'s kcal eaten before 3 pm. first/last = clock time of the first and last food.',
-  'avg7 / avg14 = averages over logged days only. loggedDays7 = how many of the last 7 days were logged. weekdayKcal / weekendKcal = average kcal Mon–Fri vs Sat–Sun (Mon–Fri may include school holidays).',
+  'days = past days that have food logged (newest first, today excluded; unlogged days are missing, not zero). meals = eating occasions (items within 45 min count as one). beforeThree = fraction 0–1 of that day\'s kcal eaten before 3 pm. first/last = clock time of the first and last food. days[].school = it was a school day. days[].schoolFoodLate = kcal he logged right after school without picking a time, which the app treats as eaten at school: meals, beforeThree and first/last already count it at lunch.',
+  'avg7 / avg14 = averages over logged days only. loggedDays7 = how many of the last 7 days were logged. schoolDayKcal / offDayKcal = average kcal on school days vs days off (weekends, school holidays, public holidays), from the real NSW term calendar.',
   'weighIns.kg = scale weight; weighIns.trend = 7-day smoothed weight. rate = change in smoothed weight in kg per week (null = not enough weigh-ins). gainPerWeek = his target range in kg per week.',
   'usualFoods = the foods he logged most in the last 4 weeks.',
   'water = litres: targetL is his daily goal, todayL so far today, avg7L the average on logged days this week, daysAtGoal7 how many of those days hit the goal. days[].waterL = litres that day. Water is logged in 250 ml glasses and he may forget to log it, so 0 can mean "not logged".',
@@ -264,7 +277,7 @@ export const REVIEW_PROMPT = [
   'TASK: the weekly check-in. Read the snapshot of his log and set his daily targets for the next week.',
   'The app has already decided, from the weight trend, what is ALLOWED this week (the "allowed" block): status, the exact kcal range kcalMin–kcalMax and the protein range proteinMin–proteinMax. targets.kcal MUST be inside kcalMin–kcalMax, rounded to 50. When kcalMin equals kcalMax, use exactly that. When a rise is allowed, pick the top of the range if he is far under his gain range and the middle if he is close.',
   'Protein: about 1.8–2 g per kg, inside the protein range, rounded to 5 g. Fat: 25–30% of calories. The app works carbs out itself, so put any sensible number there.',
-  'Look for patterns that explain the result: days not logged, weekdays vs weekends, eating late, most food after 3 pm, too few eating occasions (under 4 a day), protein short even when calories are hit. Name the ONE thing that would help most.',
+  'Look for patterns that explain the result: days not logged, school days vs days off, eating late (only on days off or after about 7 pm; see the school note above), most food after 3 pm, too few eating occasions (under 4 a day), protein short even when calories are hit. Name the ONE thing that would help most.',
   'headline: max 10 words, matching allowed.status. summary: 2–3 sentences that quote what HAPPENED (his average intake vs target, his rate vs range) and say which way the targets move and why. Do NOT state the new kcal, protein, carbs or fat numbers in the text: the app shows them right next to it.',
   'water: one or two sentences on his water this week from the water block (average vs goal, how many days he hit it, any pattern like low water on school days), with one concrete tip that fits his day (e.g. "Fill a 1 L bottle before school and finish it by lunch"). Remind him that water itself has no calories, so it should not replace milk or shakes, and that big drinks right before meals can fill him up.',
   'focus: exactly 3 specific actions for this week that fit HIS foods and his school day (e.g. "Drink a 500 ml milk, banana and oats shake at recess", not "eat more"). At least one must be a drink or shake, because liquids are the easiest way for him to add calories.',

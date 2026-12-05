@@ -104,8 +104,12 @@ button.card { border: 0; width: 100%; }
 .btn.danger { background: transparent; color: var(--danger); box-shadow: inset 0 0 0 1.5px var(--danger); }
 .btn.icon { width: 48px; padding: 0; }
 .btn.sm { min-height: 38px; font-size: 14px; padding: 0 14px; }
-.btn.sm.icon { width: 38px; }
-.btn.block { width: 100%; min-height: 54px; font-size: 16px; }
+.btn.sm.icon { width: 38px; padding: 0; }
+/* An icon never shrinks to make room (a 14 px padding on a 34 px button once squashed the × to a dot). */
+.btn svg { flex: none; }
+/* A button whose text may wrap: a softer corner and some room above and below, so two lines aren't clipped by the pill. */
+.btn.wrap { white-space: normal; border-radius: 22px; padding-top: 8px; padding-bottom: 8px; line-height: 1.25; }
+.btn.block { width: 100%; min-height: 54px; font-size: 16px; white-space: normal; text-align: center; line-height: 1.25; padding-top: 8px; padding-bottom: 8px; }
 .btn:active:not(:disabled) { transform: scale(0.97); }
 .chip { min-height: 38px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--s2); color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .chip[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
@@ -122,7 +126,7 @@ button.card { border: 0; width: 100%; }
 
 /* Inputs */
 .field { display: flex; flex-direction: column; gap: 6px; }
-.field > span { font-size: 13px; font-weight: 600; color: var(--mut); }
+.field > span, .field > label { font-size: 13px; font-weight: 600; color: var(--mut); }
 .input { width: 100%; min-width: 0; min-height: 50px; padding: 0 14px; background: var(--s2); border: 1.5px solid transparent; border-radius: 14px; color: var(--ink); font-size: 16px; font-weight: 600; }
 textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; line-height: 1.45; }
 .input:focus { border-color: var(--acc); outline: none; }
@@ -164,7 +168,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 @keyframes fade { from { opacity: 0; } }
 
 /* Toast */
-.toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 999px; font-size: 14px; font-weight: 700; max-width: calc(100% - 32px); display: flex; gap: 10px; align-items: center; animation: rise 0.2s ease-out; }
+.toast { position: fixed; left: 16px; right: 16px; margin: 0 auto; width: fit-content; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 60; background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 22px; line-height: 1.3; font-size: 14px; font-weight: 700; max-width: 448px; display: flex; gap: 10px; align-items: center; animation: rise 0.2s ease-out; }
 
 .bubble { padding: 10px 14px; border-radius: 20px; max-width: 88%; white-space: pre-wrap; font-size: 15px; }
 .bubble.me { align-self: flex-end; background: var(--acc); color: var(--on-acc); border-bottom-right-radius: 6px; }
@@ -188,7 +192,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .check { width: 24px; height: 24px; border-radius: 999px; flex: none; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 2px var(--line2); }
 .check.on { background: var(--fuel); color: var(--on-fuel); box-shadow: none; }
 .toast .xp { color: var(--fuel); font-size: 13px; }
-.toast-act { border: 0; background: none; color: var(--fuel); font: inherit; font-weight: 800; padding: 6px 2px 6px 8px; margin: -6px -6px -6px 0; min-height: 36px; cursor: pointer; }
+.toast-act { flex: none; white-space: nowrap; border: 0; background: none; color: var(--fuel); font: inherit; font-weight: 800; padding: 6px 2px 6px 8px; margin: -6px -6px -6px 0; min-height: 36px; cursor: pointer; }
 
 /* Bottom nav: icons only, ember tint on the current tab, round + in the middle. */
 .nav a[aria-current='page'] { background: var(--fuel-soft); color: var(--fuel); }
@@ -215,7 +219,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .heat > .both { background: var(--fuel); }
 .heat > .one { background: var(--fuel-dim); }
 .heat > .today { background: transparent; box-shadow: inset 0 0 0 2px var(--fuel); }
-.heat > .pre { background: transparent; }
+.heat > .pre { background: transparent; box-shadow: inset 0 0 0 1px var(--line); opacity: .6; }
 .heat > i.future { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line2); }
 
 .photo { width: 100%; max-height: 240px; object-fit: cover; border-radius: 18px; display: block; }

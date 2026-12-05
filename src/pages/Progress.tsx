@@ -237,9 +237,9 @@ function WeekCompare({ today }: { today: string }) {
     return (
       <div className="item" style={{ padding: '8px 0' }}>
         <span className="grow">{label}</span>
-        <span className="mono mut" style={{ width: 84, textAlign: 'right' }}>{b === null ? '–' : show(b)}</span>
-        <span className="num" style={{ width: 92, textAlign: 'right', fontSize: 18 }}>{a === null ? '–' : show(a)}</span>
-        <span className="mono" style={{ width: 22, textAlign: 'right', color: diff === null || Math.abs(diff) < 1e-9 ? 'var(--mut)' : diff > 0 ? 'var(--fuel)' : 'var(--warn)' }}>
+        <span className="mono mut" style={{ width: 64, flex: 'none', textAlign: 'right' }}>{b === null ? '–' : show(b)}</span>
+        <span className="num" style={{ width: 76, flex: 'none', textAlign: 'right', fontSize: 18 }}>{a === null ? '–' : show(a)}</span>
+        <span className="mono" style={{ width: 16, flex: 'none', textAlign: 'right', color: diff === null || Math.abs(diff) < 1e-9 ? 'var(--mut)' : diff > 0 ? 'var(--fuel)' : 'var(--warn)' }}>
           {diff === null || Math.abs(diff) < 1e-9 ? '' : diff > 0 ? '▲' : '▼'}
         </span>
       </div>
@@ -268,9 +268,12 @@ function WeekCompare({ today }: { today: string }) {
           <Icon name="copy" size={14} /> Share
         </button>
       </div>
-      <div className="between" style={{ marginBottom: 2 }}>
-        <span />
-        <span className="mono dim">Last · This</span>
+      {/* Same column widths as the rows below, so the headings sit over their numbers. */}
+      <div className="row" style={{ marginBottom: 2, gap: 12 }}>
+        <span className="grow" />
+        <span className="mono dim" style={{ width: 64, flex: 'none', textAlign: 'right' }}>Last</span>
+        <span className="mono dim" style={{ width: 76, flex: 'none', textAlign: 'right' }}>This</span>
+        <span style={{ width: 16, flex: 'none' }} />
       </div>
       {row('Avg energy', thisWk.kcal, lastWk.kcal, (v) => `${energy(v, unit)}`)}
       {row('Avg protein', thisWk.protein, lastWk.protein, (v) => `${fmt(v)} g`)}

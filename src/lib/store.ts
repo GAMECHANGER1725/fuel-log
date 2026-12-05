@@ -32,6 +32,8 @@ interface Actions {
   toggleCheck: (date: string, key: string) => void;
   /** Set the day's training-day boost in kcal; 0 removes it. */
   setBoost: (date: string, kcal: number) => void;
+  /** Mark the day on the school calendar: false = not at school, true = at school, undefined = follow the calendar. */
+  setSchool: (date: string, v: boolean | undefined) => void;
   /** Set the day's note; empty removes it. */
   setNote: (date: string, note: string) => void;
   addWeighIn: (date: string, kg: number) => void;
@@ -108,6 +110,11 @@ export const useStore = create<AppData & Actions>()(
             const { note: _old, ...rest } = d;
             const t = note.trim().slice(0, 200);
             return { ...rest, ...(t ? { note: t } : {}), m: Date.now() };
+          }),
+        setSchool: (date, v) =>
+          editDay(date, (d) => {
+            const { school: _old, ...rest } = d;
+            return { ...rest, ...(v === undefined ? {} : { school: v }), m: Date.now() };
           }),
         toggleCheck: (date, key) => editDay(date, (d) => ({ ...d, checks: { ...d.checks, [key]: !d.checks[key] }, m: Date.now() })),
         addWeighIn: (date, kg) =>
