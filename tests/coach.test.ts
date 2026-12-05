@@ -223,3 +223,20 @@ describe('check-in, apply and undo', () => {
     expect(useStore.getState().settings.targets).toEqual(T);
   });
 });
+
+describe('coach and school days', () => {
+  it('tells the coach what kind of day it is and counts food logged after school at lunch', () => {
+    const d: AppData = structuredClone(DEFAULT_DATA);
+    const k = '2026-12-07'; // a Monday in Term 4
+    d.days[k] = { entries: [entry(k, 600, 20, 7), entry(k, 900, 30, 15), entry(k, 900, 30, 19)], water: 0, checks: {} };
+    const s = snapshot(d, new Date('2026-12-08T10:00:00'));
+    expect(s.day).toBe('school day, 8:40 am to 2:20 pm');
+    expect(s.atSchool).toBe(true);
+    const mon = s.days.find((x) => x.date === k)!;
+    expect(mon.school).toBe(true);
+    expect(mon.schoolFoodLate).toBe(900);
+    expect(mon.beforeThree).toBe(0.63); // 1500 of 2400 kcal, rounded to 2 places
+    expect(s.schoolDayKcal).toBe(2400);
+    expect(snapshot(d, new Date('2026-12-21T10:00:00')).day).toMatch(/^school holidays/);
+  });
+});

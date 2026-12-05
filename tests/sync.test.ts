@@ -295,3 +295,17 @@ describe('training day boost', () => {
     expect(mergeDocs(docOf(day(undefined, 300)), docOf(day(500, 100))).days['2026-10-29']?.boost).toBeUndefined();
   });
 });
+
+describe('school day mark', () => {
+  const day = (school: boolean | undefined, m: number) => ({ entries: [], water: 0, checks: {}, ...(school === undefined ? {} : { school }), m });
+  const docOf = (d: ReturnType<typeof day>) => toDoc({ ...structuredClone(DEFAULT_DATA), days: { '2026-10-29': d } });
+  it('syncs with the newer change and keeps a day that only has the mark', () => {
+    expect(mergeDocs(docOf(day(false, 200)), docOf(day(undefined, 100))).days['2026-10-29'].school).toBe(false);
+    expect(mergeDocs(docOf(day(undefined, 300)), docOf(day(false, 100))).days['2026-10-29']?.school).toBeUndefined();
+  });
+  it('survives normalize and drops junk', () => {
+    expect(normalize({ days: { '2026-10-29': { school: false } } }).days['2026-10-29'].school).toBe(false);
+    expect('school' in normalize({ days: { '2026-10-29': { school: 'no' } } }).days['2026-10-29']).toBe(false);
+    expect(normalize({}).settings.school).toBe(true);
+  });
+});

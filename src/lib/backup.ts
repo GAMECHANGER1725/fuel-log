@@ -30,6 +30,7 @@ export const DEFAULT_DATA: AppData = {
     geminiModel: DEFAULT_GEMINI_MODEL,
     aiFirst: 'deepseek',
     wheyOk: false,
+    school: true,
     checks: DEFAULT_CHECKS,
   },
   days: {},
@@ -137,7 +138,7 @@ function day(v: unknown): DayLog {
   for (const [k, val] of Object.entries(obj(d.checks))) if (/^[a-z]{1,20}$/.test(k)) checks[k] = !!val;
   const note = str(d.note, 200).trim();
   const boost = Math.round(num(d.boost, 0, 0, 1500));
-  return { entries: arr(d.entries).slice(0, 200).map(entry), water: num(d.water, 0, 0, 60), checks, ...(note ? { note } : {}), ...(boost ? { boost } : {}), m: d.m == null ? undefined : num(d.m, 0, 0, 4e12) };
+  return { entries: arr(d.entries).slice(0, 200).map(entry), water: num(d.water, 0, 0, 60), checks, ...(note ? { note } : {}), ...(boost ? { boost } : {}), ...(typeof d.school === 'boolean' ? { school: d.school } : {}), m: d.m == null ? undefined : num(d.m, 0, 0, 4e12) };
 }
 
 /** Validate a v3 data object, filling anything missing from the defaults. */
@@ -185,6 +186,7 @@ export function normalize(raw: unknown): AppData {
       })(),
       aiFirst: s.aiFirst === 'gemini' ? 'gemini' : 'deepseek',
       wheyOk: !!s.wheyOk,
+      school: typeof s.school === 'boolean' ? s.school : D.settings.school,
       checks: cleanChecks(s.checks),
     },
     days,

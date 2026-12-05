@@ -5,6 +5,7 @@ import type { DayLog, Entry, Food } from './types';
 import { addDays, atOn } from './dates';
 import { energy, roundMacros, sumEntries } from './nutrition';
 import { momentOf, type Moment } from './foods';
+import { withSchoolTimes } from './school';
 
 /**
  * How many servings of a food you had the last time you logged it (same name and serving) in the
@@ -166,7 +167,7 @@ export interface Insight {
  * the average gap to the energy target, the lightest main meal, missed days and late eating.
  * `fmtKcal` formats energy in the user's unit.
  */
-export function insights(days: Record<string, DayLog>, today: string, target: { kcal: number; protein: number }, fmtKcal: (k: number) => string): Insight[] {
+export function insights(days: Record<string, DayLog>, today: string, target: { kcal: number; protein: number }, fmtKcal: (k: number) => string, schoolOn = true): Insight[] {
   const keys = Array.from({ length: 7 }, (_, i) => addDays(today, -1 - i));
   const logged = keys.filter((k) => days[k]?.entries.length);
   if (logged.length < 2) return [];
@@ -183,10 +184,10 @@ export function insights(days: Record<string, DayLog>, today: string, target: { 
     else if (gap < -300) out.push({ tone: 'tip', text: `You're averaging ${fmtKcal(-gap)} over your energy target. That's fine on a bulk if your weight trend is on track.` });
     else out.push({ tone: 'good', text: `Energy is close to target on average (hit on ${hitK} of ${n} days).` });
   }
-  // Lightest main meal, averaged over logged days.
+  // Lightest main meal, averaged over logged days. School food logged after school counts as lunch (lib/school.ts).
   const mains = (['breakfast', 'lunch', 'dinner'] as const).map((m) => ({
     m,
-    kcal: logged.reduce((a, k) => a + logSections(days[k].entries).filter((s) => s.moment === m).reduce((b, s) => b + s.kcal, 0), 0) / n,
+    kcal: logged.reduce((a, k) => a + logSections(withSchoolTimes(k, days[k], schoolOn)).filter((s) => s.moment === m).reduce((b, s) => b + s.kcal, 0), 0) / n,
   }));
   const light = mains.reduce((a, b) => (b.kcal < a.kcal ? b : a));
   if (light.kcal < target.kcal * 0.15) out.push({ tone: 'tip', text: `${SECTION_LABEL[light.m]} averages ${fmtKcal(light.kcal)}, your lightest meal. It's the easiest place to add more.` });

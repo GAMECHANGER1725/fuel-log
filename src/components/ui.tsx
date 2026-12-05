@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { useStore, dataOf } from '../lib/store';
 import { computeGame } from '../lib/game';
 import { atOn, hhmmOf, todayKey } from '../lib/dates';
+import { clockOf, hhmmOfMinutes, isSchoolDay, schoolSlots } from '../lib/school';
 
 // ----- Icons (inline stroke SVG, inherit colour) -------------------------------
 
@@ -28,9 +29,10 @@ const paths: Record<string, ReactNode> = {
   copy: <><rect x="8" y="8" width="12" height="12" rx="1" /><path d="M16 8V4H4v12h4" /></>,
 };
 
-export function Icon({ name, size = 22, stroke = 2 }: { name: keyof typeof paths | string; size?: number; stroke?: number }) {
+/** `filled` paints the shape too (a starred favourite). */
+export function Icon({ name, size = 22, stroke = 2, filled = false }: { name: keyof typeof paths | string; size?: number; stroke?: number; filled?: boolean }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {paths[name]}
     </svg>
   );
@@ -121,27 +123,51 @@ export function useAutosave<T>(value: T, save: (v: T) => void, delay = 500): () 
   };
 }
 
-/** Quick serving sizes shown under a servings Stepper. */
-/** The "when did you eat it" time for a log sheet: starts at the current time, as epoch ms on `date`. */
-export function useEatenAt(date: string, initial = Date.now()) {
-  const [hhmm, setHhmm] = useState(() => hhmmOf(initial));
+/**
+ * The "when did you eat it" time for a log sheet: starts at the current time (or #/food?at=HH:mm, set by
+ * "Back from school"), as epoch ms on `date`.
+ */
+export function useEatenAt(date: string, initial?: number) {
+  const [hhmm, setHhmm] = useState(() => (initial != null ? hhmmOf(initial) : pickedTime() ?? hhmmOf(Date.now())));
   return { hhmm, setHhmm, at: atOn(date, hhmm) };
 }
 
-/** Time picker for when the food was eaten (for logging it later). */
-export function TimeField({ value, onChange }: { value: string; onChange: (hhmm: string) => void }) {
+/** A time handed over in the link (#/food?at=10:50), or null. */
+export function pickedTime(): string | null {
+  const at = new URLSearchParams(location.hash.split('?')[1] ?? '').get('at');
+  return at && /^\d{2}:\d{2}$/.test(at) ? at : null;
+}
+
+/** Time picker for when the food was eaten (for logging it later). On a school day it offers the two lunch breaks. */
+export function TimeField({ value, onChange, date }: { value: string; onChange: (hhmm: string) => void; date?: string }) {
   const now = hhmmOf(Date.now());
+  const on = useStore((s) => s.settings.school);
+  const mark = useStore((s) => (date ? s.days[date]?.school : undefined));
+  const slots = date && isSchoolDay(date, mark, on) ? schoolSlots(date) : [];
   return (
-    <label className="field">
-      <span>Time eaten</span>
+    <div className="field">
+      <label htmlFor="time-eaten">Time eaten</label>
       <div className="row">
-        <input className="input" type="time" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Time eaten" style={{ flex: 1 }} />
+        <input id="time-eaten" className="input" type="time" value={value} onChange={(e) => onChange(e.target.value)} style={{ flex: 1 }} />
         {value !== now && <button className="btn" onClick={() => onChange(now)}>Now</button>}
       </div>
-    </label>
+      {slots.length > 0 && (
+        <div className="row" role="group" aria-label="Ate it at school" style={{ flexWrap: 'wrap', gap: 6 }}>
+          {slots.map((x) => {
+            const t = hhmmOfMinutes(x.minutes);
+            return (
+              <button key={x.label} className="chip" aria-pressed={value === t} onClick={() => onChange(t)}>
+                {x.label} · {clockOf(x.minutes)}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 
+/** Quick serving sizes shown under a servings Stepper. */
 export const SERVING_PRESETS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 
 /** − / + buttons around a number you can also tap and type (opens the decimal keypad), plus optional presets. */

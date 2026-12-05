@@ -49,7 +49,9 @@ export interface DayLog {
   note?: string;
   /** Extra kcal on this day's energy target (a training day). */
   boost?: number;
-  /** Epoch ms of the last water/checks/note change, for syncing. */
+  /** Your mark on the school calendar for this day: false = not at school (sick, excursion), true = at school after all. */
+  school?: boolean;
+  /** Epoch ms of the last water/checks/note/school change, for syncing. */
   m?: number;
 }
 
@@ -86,6 +88,8 @@ export interface Settings {
   /** Which provider to try first; the other is the fallback. */
   aiFirst: 'deepseek' | 'gemini';
   wheyOk: boolean;
+  /** Use the built-in school calendar (lib/school.ts) for school days, bell times and quiet reminders. */
+  school: boolean;
   /** Food-quality checks on Today: [key, label]. Keys are a-z only (they're stored in DayLog.checks). */
   checks: [string, string][];
 }
