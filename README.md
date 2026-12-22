@@ -57,16 +57,21 @@ Keys are stored only in your phone's browser and sent only to their provider. Ne
 
 ## Run it locally
 
+This repo holds both apps: Fuel Log here, and [Fitness Tracker](fitness/README.md) in `fitness/`. One `npm install` covers both.
+
 ```bash
 npm install
 npm run dev          # http://localhost:5173
 npm test             # logic tests (targets, XP, streaks, imports, parsers)
 npm run build && npm run preview   # production build at http://localhost:4173/fuel-log/
+npm run dev -w fitness             # the same commands for Fitness Tracker, with -w fitness
 ```
 
 ## Deploy
 
 Every push to `main` runs the tests, builds the app and publishes it to GitHub Pages (`.github/workflows/deploy.yml`). Pages must be set to **Source: GitHub Actions**.
+
+Fitness Tracker keeps its own address, so the [Fitness-Tracker repo](https://github.com/GAMECHANGER1725/Fitness-Tracker) publishes it: once a day it builds `fitness/` from this repo. To publish on every push instead, make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for only the Fitness-Tracker repo with **Actions: Read and write**, and save it in this repo under **Settings → Secrets and variables → Actions** as `FITNESS_DEPLOY_TOKEN`.
 
 ## Install on your phone
 
