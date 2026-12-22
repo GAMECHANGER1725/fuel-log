@@ -11,7 +11,7 @@ import { applyDoc, type SyncDoc } from './syncdoc';
 
 const emptyDay = (): DayLog => ({ entries: [], water: 0, checks: {} });
 /** Settings that stay on one device and so don't count as a change worth syncing. */
-export const LOCAL_ONLY = ['aiKey', 'aiModel', 'geminiKey', 'geminiModel', 'aiFirst', 'theme'] as const satisfies readonly (keyof Settings)[];
+export const LOCAL_ONLY = ['claudeKey', 'claudeModel', 'aiKey', 'aiModel', 'geminiKey', 'geminiModel', 'aiFirst', 'theme'] as const satisfies readonly (keyof Settings)[];
 const allIds = (days: Record<string, DayLog>) => Object.values(days).flatMap((d) => d.entries.map((e) => e.id));
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);

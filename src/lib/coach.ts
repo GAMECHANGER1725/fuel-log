@@ -1,4 +1,4 @@
-// Personal coach, powered by DeepSeek (through TokenHarbor) or Gemini with the user's own keys.
+// Personal coach, powered by Claude, DeepSeek (through TokenHarbor) or Gemini with the user's own keys.
 //
 //  1. Weekly review: reads the log, weigh-ins and meal timing, and adjusts the daily targets.
 //     The model proposes numbers and explains them, but the code below decides what is ALLOWED:

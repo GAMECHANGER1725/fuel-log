@@ -69,7 +69,7 @@ export default function AiSheet({ mode, date, initialText = '', onClose }: { mod
     return (
       <Sheet onClose={onClose} label={c.title}>
         <h2 className="h2" style={{ fontSize: 26 }}>{c.title}</h2>
-        <p>AI logging uses DeepSeek (through TokenHarbor) or Google Gemini with your own free API key. Add one, or both so one can take over when the other hits its limit. Keys stay on this phone.</p>
+        <p>AI logging uses Claude with your own API key. DeepSeek (through TokenHarbor) and Google Gemini are free backups: add their keys too and they take over when Claude is out of credits or busy. Keys stay on this phone.</p>
         <button className="btn primary block" onClick={() => { onClose(); go('profile?open=ai'); }}>Add an AI key</button>
       </Sheet>
     );

@@ -79,14 +79,17 @@ export interface Settings {
   gainHigh: number;
   unit: 'kcal' | 'kJ';
   theme: 'auto' | 'dark' | 'light';
+  /** Claude (Anthropic API) key and model, the main provider. */
+  claudeKey: string;
+  claudeModel: string;
   /** TokenHarbor key and model (DeepSeek). */
   aiKey: string;
   aiModel: string;
-  /** Google Gemini key and model, the second provider. */
+  /** Google Gemini key and model. */
   geminiKey: string;
   geminiModel: string;
-  /** Which provider to try first; the other is the fallback. */
-  aiFirst: 'deepseek' | 'gemini';
+  /** Which provider to try first; the others are the fallback. */
+  aiFirst: 'claude' | 'deepseek' | 'gemini';
   wheyOk: boolean;
   /** Use the built-in school calendar (lib/school.ts) for school days, bell times and quiet reminders. */
   school: boolean;
