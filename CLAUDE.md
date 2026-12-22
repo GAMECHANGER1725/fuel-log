@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Fuel Log: a personal, mobile-first PWA (React 19 + Vite + zustand, TypeScript) for tracking calories and protein on a vegetarian bulk. No backend. Data lives in the browser's localStorage; optional sync goes through a private GitHub Gist. Deployed to GitHub Pages at `/fuel-log/`.
 
+This repo holds two apps. Fuel Log is at the root; its sister app, Fitness Tracker (training, sleep), is in `fitness/` with its own `package.json`, tests and `fitness/CLAUDE.md`: read that before working there. They are npm workspaces with one `package-lock.json` and one `npm install` at the root. They stay two separate builds, addresses and phone icons, and share no source files. Everything below is about Fuel Log unless it says otherwise.
+
 ## Commands
 
 ```bash
@@ -17,7 +19,9 @@ npm run build        # typecheck + vite build
 npm run preview      # production build at http://localhost:4173/fuel-log/
 ```
 
-There is no linter. CI (`.github/workflows/deploy.yml`) runs `npm test` then `npm run build` on every push to `main` and publishes to Pages, so a push to `main` is a deploy. The base path comes from `BASE_PATH` (default `/fuel-log/`); in dev it is `/`.
+For Fitness Tracker, add `-w fitness` to any `npm run`/`npm test` (e.g. `npm test -w fitness`).
+
+There is no linter. CI (`.github/workflows/deploy.yml`) runs `npm test` then `npm run build` on every push to `main` and publishes to Pages, so a push to `main` is a deploy. A separate job tests and builds `fitness/`. A repo can only publish to its own Pages address, so the `Fitness-Tracker` repo is kept purely as the publisher for `/Fitness-Tracker/`: its workflow builds `fitness/` from this repo's `main`, daily or straight away when `FITNESS_DEPLOY_TOKEN` is set here. Don't move Fitness Tracker under `/fuel-log/`: Fuel Log's service worker and install scope would swallow it, and the phone icon would break. The base path comes from `BASE_PATH` (default `/fuel-log/`); in dev it is `/`.
 
 ## Architecture
 
@@ -46,7 +50,7 @@ There is no linter. CI (`.github/workflows/deploy.yml`) runs `npm test` then `np
 
 **PWA.** `vite-plugin-pwa` with `registerType: 'autoUpdate'`; the manifest is in `vite.config.ts`.
 
-**Look and the sister app.** `styles.css` holds the design from the Claude Design canvas shared with Fitness Tracker (`GAMECHANGER1725/Fitness-Tracker`, deployed at `/Fitness-Tracker/` on the same origin): Bricolage Grotesque for numbers and titles, Manrope for text, rounded borderless cards, pill buttons and a floating nav. The "Shared base" section of `styles.css` is identical in both apps (keep them in step); each app keeps its own tokens (Fuel Log: warm cocoa and ember, with `--acc` aliased to `--fuel`) and its own extras. `.mono` is now a sentence-case label, not all-caps mono. Fitness Tracker reads this app's localStorage (`fuel-log-v3`, including the AI keys) and its sync gist read-only, so don't rename those keys or the gist file without updating `fitness-tracker/src/lib/fuel.ts`.
+**Look and the sister app.** `styles.css` holds the design from the Claude Design canvas shared with Fitness Tracker (`fitness/`, deployed at `/Fitness-Tracker/` on the same origin): Bricolage Grotesque for numbers and titles, Manrope for text, rounded borderless cards, pill buttons and a floating nav. The "Shared base" section of `styles.css` is identical in both apps (keep them in step); each app keeps its own tokens (Fuel Log: warm cocoa and ember, with `--acc` aliased to `--fuel`) and its own extras. `.mono` is now a sentence-case label, not all-caps mono. Fitness Tracker reads this app's localStorage (`fuel-log-v3`, including the AI keys) and its sync gist read-only, so don't rename those keys or the gist file without updating `fitness/src/lib/fuel.ts`.
 
 ## Conventions
 

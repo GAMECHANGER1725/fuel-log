@@ -1,4 +1,5 @@
-# Tests, builds and publishes the app to GitHub Pages on every push to main.
+# Tests and builds both apps on every push to main, and publishes Fuel Log to GitHub Pages.
+# Fitness Tracker (fitness/) is published by the Fitness-Tracker repo, so its address stays /Fitness-Tracker/.
 # One-time setup: repo Settings → Pages → Source = "GitHub Actions".
 name: Deploy to GitHub Pages
 
@@ -44,3 +45,26 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # On its own, so a problem in one app never holds up the other.
+  fitness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test -w fitness
+      - run: npm run build -w fitness
+      # Optional secret: a fine-grained token for the Fitness-Tracker repo with Actions "Read and write".
+      - name: Publish Fitness Tracker now
+        env:
+          GH_TOKEN: ${{ secrets.FITNESS_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::No FITNESS_DEPLOY_TOKEN secret, so Fitness Tracker goes live with its repo's daily run."
+          else
+            gh workflow run deploy.yml -R GAMECHANGER1725/Fitness-Tracker
+          fi

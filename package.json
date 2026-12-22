@@ -3,6 +3,9 @@
   "private": true,
   "version": "2.0.0",
   "type": "module",
+  "workspaces": [
+    "fitness"
+  ],
   "scripts": {
     "dev": "vite",
     "dev:phone": "vite --host",
