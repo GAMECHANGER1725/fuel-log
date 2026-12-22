@@ -3,7 +3,7 @@ import { useStore, dataOf } from '../lib/store';
 import { RANKS, BOSS_XP, computeGame } from '../lib/game';
 import { suggestTargets } from '../lib/targets';
 import { DEFAULT_CHECKS, MAX_CHECKS, exportCsv, exportText, parseBackup } from '../lib/backup';
-import { AI_MODELS, GEMINI_MODELS, PROVIDER_NAME, friendlyError, hasAi, testKey, type Provider } from '../lib/ai';
+import { AI_MODELS, CLAUDE_MODELS, GEMINI_MODELS, PROVIDERS, PROVIDER_NAME, friendlyError, hasAi, testKey, type Provider } from '../lib/ai';
 import { fmt, KJ } from '../lib/nutrition';
 import { todayKey, fmtDate } from '../lib/dates';
 import type { AppData, Macros } from '../lib/types';
@@ -274,28 +274,45 @@ function TargetsForm() {
   );
 }
 
-const aiHint = (st: { aiKey: string; geminiKey: string }) =>
-  st.aiKey && st.geminiKey ? 'DeepSeek + Gemini' : st.aiKey ? 'DeepSeek key added' : st.geminiKey ? 'Gemini key added' : 'Not set up';
+type AiKeys = { claudeKey: string; aiKey: string; geminiKey: string };
+const withKey = (st: AiKeys) => PROVIDERS.filter((p) => ({ claude: st.claudeKey, deepseek: st.aiKey, gemini: st.geminiKey })[p]);
+const aiHint = (st: AiKeys) => {
+  const ps = withKey(st).map((p) => PROVIDER_NAME[p]);
+  return ps.length > 1 ? ps.join(' + ') : ps.length ? `${ps[0]} key added` : 'Not set up';
+};
 
 function AiForm() {
   const s = useStore();
-  const first = s.settings.aiFirst;
+  const ready = withKey(s.settings);
+  // The provider that really goes first: the chosen one, or the next with a key.
+  const first = ready.includes(s.settings.aiFirst) ? s.settings.aiFirst : ready[0];
   return (
     <>
       <p className="small mut">
-        Snap meal, Read label, Describe it, recipe edits and the coach use your own free key for DeepSeek (through TokenHarbor), Google Gemini, or both. With
-        both, the app tries your first choice and switches to the other when it hits its limit. Keys are stored only on this phone and sent only to that provider.
+        Snap meal, Read label, Describe it, recipe edits and the coach use Claude with your own API key. DeepSeek (through TokenHarbor) and Google Gemini
+        are free backups: the app switches to them when Claude is out of credits, busy or can’t be reached. Keys are stored only on this phone and sent only to that provider.
       </p>
-      {s.settings.aiKey && s.settings.geminiKey && (
+      {ready.length > 1 && (
         <label className="field">
           <span>Try first</span>
           <div className="row">
-            {(['deepseek', 'gemini'] as const).map((p) => (
+            {ready.map((p) => (
               <button key={p} className="chip" aria-pressed={first === p} onClick={() => s.setSettings({ aiFirst: p })}>{PROVIDER_NAME[p]}</button>
             ))}
           </div>
         </label>
       )}
+      <KeyForm
+        provider="claude"
+        label="Claude API key"
+        link={<>Create one at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer">platform.claude.com</a> (API keys). Uses your API credits.</>}
+        saved={s.settings.claudeKey}
+        models={CLAUDE_MODELS}
+        model={s.settings.claudeModel}
+        placeholder="e.g. claude-opus-5-6"
+        save={(k) => s.setSettings({ claudeKey: k })}
+        setModel={(m) => s.setSettings({ claudeModel: m })}
+      />
       <KeyForm
         provider="deepseek"
         label="TokenHarbor API key (DeepSeek)"

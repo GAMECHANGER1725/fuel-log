@@ -46,13 +46,14 @@ The app opens on a passcode screen. You stay signed in until **Profile → Log o
 
 ## AI setup (optional)
 
-You can use DeepSeek (through TokenHarbor), Google Gemini, or both. With both keys the app tries your first choice (**Try first** in Profile → AI) and moves to the other when it hits its limit, is busy or rejects the key.
+The app uses Claude, with DeepSeek (through TokenHarbor) and Google Gemini as free backups. Any one key is enough. With more than one, the app tries your first choice (**Try first** in Profile → AI, Claude by default) and moves to the next when it runs out of credits, hits its limit, is busy or rejects the key.
 
-1. DeepSeek: sign in at https://tokenharbor.ai and create a key under **API Keys**.
-2. Gemini: create a free key at https://aistudio.google.com/apikey.
-3. In the app go to **Profile → AI**, paste each key, then tap **Test** and **Save key**.
+1. Claude: create a key at https://platform.claude.com/settings/keys. With a Max plan, first link the Console organisation in Claude's **Settings → Billing** to get the monthly API credits, and make the key in that organisation.
+2. DeepSeek: sign in at https://tokenharbor.ai and create a key under **API Keys**.
+3. Gemini: create a free key at https://aistudio.google.com/apikey.
+4. In the app go to **Profile → AI**, paste each key, then tap **Test** and **Save key**.
 
-Keys are stored only in your phone's browser and sent only to their provider. The DeepSeek model is DeepSeek V4.1 Flash (`deepseek-v4.1-flash:free`, free on TokenHarbor), which thinks step by step before it answers. Suggested recipes can be changed with **Edit recipe**; your version is saved, synced, and used from then on (**Reset** brings the original back).
+Keys are stored only in your phone's browser and sent only to their provider. Never put one in the repo: it's public code on a public site. Claude uses Claude Opus 5.6 by default; Sonnet 5.6 and Haiku 5.5 cost less. The DeepSeek model is DeepSeek V4.1 Flash (`deepseek-v4.1-flash:free`, free on TokenHarbor), which thinks step by step before it answers. Suggested recipes can be changed with **Edit recipe**; your version is saved, synced, and used from then on (**Reset** brings the original back).
 
 ## Run it locally
 

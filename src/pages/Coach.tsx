@@ -22,7 +22,7 @@ export default function Coach() {
     <>
       <header className="head">
         <div className="stack" style={{ gap: 2 }}>
-          <span className="mono mut">Powered by DeepSeek</span>
+          <span className="mono mut">Powered by AI</span>
           <h1 className="title">Coach</h1>
         </div>
       </header>
@@ -31,7 +31,7 @@ export default function Coach() {
         {!hasKey ? (
           <section className="card stack">
             <h2 className="h2">Set up your coach</h2>
-            <p className="small">The coach reads your log and weigh-ins, adjusts your targets each week, and suggests quick shakes and meals for what’s left today. It uses DeepSeek (through TokenHarbor) or Gemini with your own free key.</p>
+            <p className="small">The coach reads your log and weigh-ins, adjusts your targets each week, and suggests quick shakes and meals for what’s left today. It uses Claude with your own API key, with DeepSeek (through TokenHarbor) and Gemini as backups.</p>
             <button className="btn primary block" onClick={() => go('profile?open=ai')}>Add an AI key</button>
           </section>
         ) : (

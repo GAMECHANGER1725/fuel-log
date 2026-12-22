@@ -13,7 +13,7 @@ import { normalize, DEFAULT_DATA } from './backup';
 
 export interface SmallData {
   profile: Profile;
-  settings: Omit<Settings, 'aiKey' | 'aiModel' | 'geminiKey' | 'geminiModel' | 'aiFirst' | 'theme'>;
+  settings: Omit<Settings, 'claudeKey' | 'claudeModel' | 'aiKey' | 'aiModel' | 'geminiKey' | 'geminiModel' | 'aiFirst' | 'theme'>;
   weighIns: WeighIn[];
   favourites: Food[];
   recipeEdits: RecipeEdits;
@@ -55,7 +55,7 @@ function canon(doc: { days: Record<string, DayLog>; tomb: Record<string, number>
 }
 
 export function toDoc(d: AppData): SyncDoc {
-  const { aiKey: _k, aiModel: _m, geminiKey: _gk, geminiModel: _gm, aiFirst: _f, theme: _t, ...settings } = d.settings;
+  const { claudeKey: _ck, claudeModel: _cm, aiKey: _k, aiModel: _m, geminiKey: _gk, geminiModel: _gm, aiFirst: _f, theme: _t, ...settings } = d.settings;
   return canon({
     days: d.days,
     tomb: d.tomb,
@@ -174,6 +174,8 @@ export function applyDoc(local: AppData, doc: SyncDoc): AppData {
     profile: doc.small.profile,
     settings: {
       ...doc.small.settings,
+      claudeKey: local.settings.claudeKey,
+      claudeModel: local.settings.claudeModel,
       aiKey: local.settings.aiKey,
       aiModel: local.settings.aiModel,
       geminiKey: local.settings.geminiKey,

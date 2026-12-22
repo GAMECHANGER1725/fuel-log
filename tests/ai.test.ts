@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { attempts, complete, friendlyError, toGemini, type AiConfig, type Body } from '../src/lib/ai';
+import { normalize } from '../src/lib/backup';
+import { attempts, complete, friendlyError, toClaude, toGemini, type AiConfig, type Body } from '../src/lib/ai';
 
-const cfg = (patch: Partial<AiConfig> = {}): AiConfig => ({ aiKey: 'ds', aiModel: 'deepseek-v4.1-flash:free', geminiKey: 'gm', geminiModel: 'gemini-flash-latest', aiFirst: 'deepseek', ...patch });
+const cfg = (patch: Partial<AiConfig> = {}): AiConfig => ({ claudeKey: '', claudeModel: 'claude-opus-5-6', aiKey: 'ds', aiModel: 'deepseek-v4.1-flash:free', geminiKey: 'gm', geminiModel: 'gemini-flash-latest', aiFirst: 'deepseek', ...patch });
 const body: Body = { messages: [{ role: 'system', content: 'sys' }, { role: 'user', content: 'hi' }], json: true };
 
 const ok = (url: string) =>
@@ -60,6 +61,74 @@ describe('ai providers', () => {
     fakeFetch({ ds: [429] });
     const e = await complete(cfg({ geminiKey: '' }), body).catch((x) => x);
     expect(friendlyError(e)).toMatch(/DeepSeek has hit the limit.*Gemini key/);
+  });
+
+  /** Claude answers with this status and body; the others work. */
+  function claudeSays(status: number, reply: object) {
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string | URL, init: { body: string }) => {
+      const claude = String(url).includes('api.anthropic.com');
+      calls.push(claude ? 'claude' : 'other');
+      if (claude) expect(JSON.parse(init.body).model).toBe('claude-opus-5-6');
+      return new Response(JSON.stringify(claude ? reply : ok(String(url))), { status: claude ? status : 200, headers: { 'content-type': 'application/json' } });
+    }));
+    return calls;
+  }
+  const claude = cfg({ claudeKey: 'cl', aiFirst: 'claude' });
+  const message = (stop_reason: string) => ({ type: 'message', role: 'assistant', stop_reason, content: [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text: 'from claude' }] });
+  const failure = (type: string, m: string) => ({ type: 'error', error: { type, message: m } });
+
+  it('tries Claude first, then DeepSeek, then Gemini', async () => {
+    expect(attempts(claude).map((a) => a.provider)).toEqual(['claude', 'deepseek', 'gemini', 'gemini']);
+    const calls = claudeSays(200, message('end_turn'));
+    expect(await complete(claude, body)).toEqual(['from claude', 'claude-opus-5-6']);
+    expect(calls).toEqual(['claude']);
+  });
+
+  it.each([
+    ['out of credits', 400, failure('invalid_request_error', 'Your credit balance is too low to access the Anthropic API.')],
+    ['billing problem', 402, failure('billing_error', 'Payment required')],
+    ['rate limited', 429, failure('rate_limit_error', 'Slow down')],
+    ['overloaded', 529, failure('overloaded_error', 'Overloaded')],
+    ['bad key', 401, failure('authentication_error', 'invalid x-api-key')],
+    ['refusal', 200, message('refusal')],
+    ['cut off', 200, message('max_tokens')],
+  ])('goes to the backup when Claude fails: %s', async (_n, status, reply) => {
+    const calls = claudeSays(status as number, reply as object);
+    expect((await complete(claude, body))[0]).toBe('from deepseek');
+    expect(calls).toEqual(['claude', 'other']);
+  });
+
+  it('goes to the backup when Claude can’t be reached', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string | URL) => {
+      if (String(url).includes('anthropic')) throw new TypeError('Failed to fetch');
+      return new Response(JSON.stringify(ok(String(url))));
+    }));
+    expect((await complete(claude, body))[0]).toBe('from deepseek');
+  });
+
+  it('with only a Claude key, used-up credits read as a limit and suggest a backup', async () => {
+    claudeSays(400, failure('invalid_request_error', 'Your credit balance is too low to access the Anthropic API.'));
+    const e = await complete({ ...claude, aiKey: '', geminiKey: '' }, body).catch((x) => x);
+    expect(friendlyError(e)).toMatch(/Claude has hit the limit.*TokenHarbor or Gemini key/);
+  });
+
+  it('turns a chat request into Claude’s format, starting with the user', () => {
+    const c = toClaude({
+      messages: [
+        { role: 'system', content: 'rules' },
+        { role: 'assistant', content: 'left over from a trimmed chat' },
+        { role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } }, { type: 'text', text: 'what is this' }] },
+      ],
+    }, 'claude-opus-5-6');
+    expect(c.system).toBe('rules');
+    expect(c.messages).toEqual([{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } }, { type: 'text', text: 'what is this' }] }]);
+  });
+
+  it('moves old saves to Claude first, and keeps a later choice', () => {
+    const first = (settings: object) => normalize({ settings }).settings.aiFirst;
+    expect(first({ aiKey: 'k', aiFirst: 'deepseek' })).toBe('claude');
+    expect(first({ claudeKey: '', aiFirst: 'gemini' })).toBe('gemini');
   });
 
   it('turns a chat request into Gemini’s format', () => {

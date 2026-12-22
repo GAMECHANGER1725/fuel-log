@@ -146,19 +146,20 @@ describe('sync between two devices (fake GitHub)', () => {
 
   it('newest change to targets wins, and the AI key and theme stay per device', async () => {
     on('phone'); await connect(GOOD);
-    useStore.getState().setSettings({ aiKey: 'PHONE-KEY', geminiKey: 'PHONE-GKEY', aiFirst: 'gemini', theme: 'dark' });
+    useStore.getState().setSettings({ claudeKey: 'PHONE-CKEY', aiKey: 'PHONE-KEY', geminiKey: 'PHONE-GKEY', aiFirst: 'gemini', theme: 'dark' });
     on('laptop'); await connect(GOOD);
-    useStore.getState().setSettings({ aiKey: 'LAPTOP-KEY', geminiKey: 'LAPTOP-GKEY', theme: 'light' });
+    useStore.getState().setSettings({ claudeKey: 'LAPTOP-CKEY', aiKey: 'LAPTOP-KEY', geminiKey: 'LAPTOP-GKEY', theme: 'light' });
     tick(); useStore.getState().setTargets({ kcal: 3300, protein: 120, carbs: 480, fat: 90 }); await syncNow();
     on('phone'); await syncNow();
     expect(useStore.getState().settings.targets.kcal).toBe(3300);
+    expect(useStore.getState().settings.claudeKey).toBe('PHONE-CKEY');
     expect(useStore.getState().settings.aiKey).toBe('PHONE-KEY');
     expect(useStore.getState().settings.geminiKey).toBe('PHONE-GKEY');
     expect(useStore.getState().settings.aiFirst).toBe('gemini');
     expect(useStore.getState().settings.theme).toBe('dark');
     // Nothing secret ever reaches the gist.
     const raw = gists.get('gist1')!.files['fuel-log-sync.json'].content;
-    expect(raw).not.toMatch(/KEY|aiKey|geminiKey|aiFirst|ghp_/);
+    expect(raw).not.toMatch(/KEY|claudeKey|aiKey|geminiKey|aiFirst|ghp_/);
   });
 
   it('first sync from pre-sync data (no timestamps) keeps the phone weigh-ins, targets and favourites', async () => {

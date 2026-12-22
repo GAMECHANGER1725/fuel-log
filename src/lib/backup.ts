@@ -4,7 +4,7 @@
 import type { AppData, DayLog, Entry, Food, Macros, Source } from './types';
 import { hhmmOf, isKey } from './dates';
 import { dayTotals, entryMacros, r1 } from './nutrition';
-import { DEFAULT_GEMINI_MODEL, DEFAULT_MODEL } from './ai';
+import { DEFAULT_CLAUDE_MODEL, DEFAULT_GEMINI_MODEL, DEFAULT_MODEL } from './ai';
 import type { Recipe, RecipeEdits } from './recipes';
 
 export const DEFAULT_CHECKS: [string, string][] = [
@@ -24,11 +24,13 @@ export const DEFAULT_DATA: AppData = {
     gainHigh: 0.5,
     unit: 'kcal',
     theme: 'auto',
+    claudeKey: '',
+    claudeModel: DEFAULT_CLAUDE_MODEL,
     aiKey: '',
     aiModel: DEFAULT_MODEL,
     geminiKey: '',
     geminiModel: DEFAULT_GEMINI_MODEL,
-    aiFirst: 'deepseek',
+    aiFirst: 'claude',
     wheyOk: false,
     school: true,
     checks: DEFAULT_CHECKS,
@@ -176,6 +178,8 @@ export function normalize(raw: unknown): AppData {
       gainHigh: Math.max(gainLow, num(s.gainHigh, D.settings.gainHigh, 0, 2)),
       unit: s.unit === 'kJ' ? 'kJ' : 'kcal',
       theme: s.theme === 'dark' || s.theme === 'light' ? s.theme : 'auto',
+      claudeKey: str(s.claudeKey, 200).trim(),
+      claudeModel: str(s.claudeModel, 60).trim() || DEFAULT_CLAUDE_MODEL,
       aiKey: str(s.aiKey, 200).trim(),
       aiModel: str(s.aiModel, 60).trim() || DEFAULT_MODEL,
       // Saves from before the switch to DeepSeek still carry geminiKey, so an old backup brings it back.
@@ -184,7 +188,8 @@ export function normalize(raw: unknown): AppData {
         const m = str(s.geminiModel, 60).trim();
         return m.startsWith('gemini') ? m : DEFAULT_GEMINI_MODEL;
       })(),
-      aiFirst: s.aiFirst === 'gemini' ? 'gemini' : 'deepseek',
+      // Saves from before Claude was added (no claudeKey) move to Claude first; without a key it's simply skipped.
+      aiFirst: s.claudeKey !== undefined && (s.aiFirst === 'deepseek' || s.aiFirst === 'gemini') ? s.aiFirst : 'claude',
       wheyOk: !!s.wheyOk,
       school: typeof s.school === 'boolean' ? s.school : D.settings.school,
       checks: cleanChecks(s.checks),
