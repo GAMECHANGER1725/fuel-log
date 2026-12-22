@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyDoc, mergeDocs, nightTomb, parseDoc, sameDoc, toDoc } from '../src/lib/syncdoc';
-import { DEFAULT_DATA } from '../src/lib/backup';
+import { attempts } from '../src/lib/ai';
+import { DEFAULT_DATA, normalize } from '../src/lib/backup';
 import { aiConfig, fuelAi, fuelToken, mergeFuel, parseFuelGist, parseFuelStore, weightOf } from '../src/lib/fuel';
 import type { AppData, Session } from '../src/lib/types';
 
@@ -10,9 +11,10 @@ const NOW = Date.UTC(2026, 9, 26);
 
 describe('sync doc', () => {
   it('leaves per-device fields out', () => {
-    const doc = toDoc(data({ settings: { ...DEFAULT_DATA.settings, aiKey: 'k', geminiKey: 'g', theme: 'light' }, active: null }));
+    const doc = toDoc(data({ settings: { ...DEFAULT_DATA.settings, claudeKey: 'c', aiKey: 'k', geminiKey: 'g', theme: 'light' }, active: null }));
     const text = JSON.stringify(doc);
     expect(text).not.toContain('"aiKey"');
+    expect(text).not.toContain('claude');
     expect(text).not.toContain('"theme"');
     expect(text).not.toContain('"active"');
   });
@@ -112,6 +114,21 @@ describe('Fuel Log link', () => {
     expect(aiConfig(own, fuelAi(fuelLocal)).aiKey).toBe('th-key');
     expect(aiConfig({ ...own, geminiKey: 'mine' }, fuelAi(fuelLocal))).toMatchObject({ aiKey: '', geminiKey: 'mine' });
     expect(aiConfig(own, fuelAi(null)).aiKey).toBe('');
+  });
+  it('uses Fuel Log’s Claude key first, with its model and choice of who goes first', () => {
+    const fuel = (settings: object) => fuelAi(JSON.stringify({ state: { settings } }));
+    const own = { ...DEFAULT_DATA.settings };
+    const keys = { claudeKey: 'cl', claudeModel: 'claude-sonnet-5-6', aiKey: 'th', geminiKey: 'gm', aiFirst: 'claude' };
+    expect(attempts(aiConfig(own, fuel(keys))).map((a) => `${a.provider}:${a.key}`).slice(0, 3)).toEqual(['claude:cl', 'deepseek:th', 'gemini:gm']);
+    expect(attempts(aiConfig(own, fuel(keys)))[0].model).toBe('claude-sonnet-5-6');
+    expect(attempts(aiConfig(own, fuel({ ...keys, aiFirst: 'gemini' })))[0].provider).toBe('gemini');
+    // Another key pasted here doesn't hide Fuel Log's Claude key; a Claude key here wins over it.
+    expect(attempts(aiConfig({ ...own, geminiKey: 'mine' }, fuel(keys)))[0]).toMatchObject({ provider: 'claude', key: 'cl' });
+    expect(attempts(aiConfig({ ...own, claudeKey: 'mine' }, fuel(keys)))[0]).toMatchObject({ key: 'mine', model: 'claude-opus-5-6' });
+  });
+  it('moves old saves to Claude first, and keeps a later choice', () => {
+    expect(normalize({ settings: { aiFirst: 'deepseek' } }).settings.aiFirst).toBe('claude');
+    expect(normalize({ settings: { claudeKey: '', aiFirst: 'deepseek' } }).settings.aiFirst).toBe('deepseek');
   });
   it('finds Fuel Log’s GitHub token', () => {
     expect(fuelToken('{"token":"ghp_x","gistId":"1"}')).toBe('ghp_x');

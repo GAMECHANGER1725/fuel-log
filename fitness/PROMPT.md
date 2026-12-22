@@ -15,7 +15,7 @@ About me
 
 How my apps work (keep it this way unless I ask)
 - Both are React + Vite + zustand PWAs on GitHub Pages at gamechanger1725.github.io (/fuel-log/ and /Fitness-Tracker/). No server: localStorage plus a private GitHub Gist for sync.
-- Fitness Tracker reads Fuel Log read-only: on the same phone from localStorage (fuel-log-v3), elsewhere from Fuel Log's gist. Both apps use the same AI key (DeepSeek through TokenHarbor, Gemini as backup) and the same passcode.
+- Fitness Tracker reads Fuel Log read-only: on the same phone from localStorage (fuel-log-v3), elsewhere from Fuel Log's gist. Both apps use the same AI key (Claude first; DeepSeek through TokenHarbor and Gemini as backups) and the same passcode.
 - The AI coach only suggests. Code sets the limits: library exercises for my equipment only, at most 20 hard sets a week per area, volume up at most 20% at a time, bedtime moving at most 30 min a week inside 8–10 h before 6:00. Never add advice to cut calories, train to failure or take supplements; anything that hurts means "stop and see a doctor or physio".
 - The design comes from Claude Design: one family (Bricolage Grotesque and Manrope, rounded cards, pill buttons, a floating nav). Fuel Log is warm (cocoa and ember). Fitness Tracker is cool (slate and mint, indigo for sleep, ember wherever food from Fuel Log shows). The "Shared base" part of styles.css is the same in both apps: change both or neither. For new screens, mock them up in Claude Design first.
 

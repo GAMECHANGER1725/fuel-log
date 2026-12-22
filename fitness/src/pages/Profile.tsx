@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../lib/store';
 import { useAuth } from '../lib/auth';
-import { AI_MODELS, GEMINI_MODELS, PROVIDER_NAME, friendlyError, hasAi, testKey, type Provider } from '../lib/ai';
+import { AI_MODELS, CLAUDE_MODELS, GEMINI_MODELS, PROVIDERS, PROVIDER_NAME, attempts, friendlyError, hasAi, testKey, type Provider } from '../lib/ai';
 import { fuelAi, FUEL_STORE } from '../lib/fuel';
 import { currentAi } from '../lib/coach';
 import { exportJson, importJson } from '../lib/backup';
@@ -138,12 +138,14 @@ function SleepGoals() {
 function AiCard() {
   const s = useStore((x) => x.settings);
   const set = useStore((x) => x.setSettings);
-  const fromFuel = fuelAi(localStorage.getItem(FUEL_STORE));
+  const shared = !s.claudeKey && !!fuelAi(localStorage.getItem(FUEL_STORE)).claudeKey;
   const own = hasAi(s);
   const cfg = currentAi();
+  const using = [...new Set(attempts(cfg).map((a) => PROVIDER_NAME[a.provider]))];
   const [open, setOpen] = useState(own);
   const [busy, setBusy] = useState<Provider | null>(null);
-  const providers: { provider: Provider; key: 'aiKey' | 'geminiKey'; model: 'aiModel' | 'geminiModel'; models: { id: string; label: string }[]; url: string }[] = [
+  const providers: { provider: Provider; key: 'claudeKey' | 'aiKey' | 'geminiKey'; model: 'claudeModel' | 'aiModel' | 'geminiModel'; models: { id: string; label: string }[]; url: string }[] = [
+    { provider: 'claude', key: 'claudeKey', model: 'claudeModel', models: CLAUDE_MODELS, url: 'https://platform.claude.com/settings/keys' },
     { provider: 'deepseek', key: 'aiKey', model: 'aiModel', models: AI_MODELS, url: 'https://tokenharbor.ai' },
     { provider: 'gemini', key: 'geminiKey', model: 'geminiModel', models: GEMINI_MODELS, url: 'https://aistudio.google.com/apikey' },
   ];
@@ -151,13 +153,13 @@ function AiCard() {
     <section className="card stack" style={{ gap: 12 }}>
       <div className="between" style={{ alignItems: 'center' }}>
         <h2 className="h2">AI coach</h2>
-        <span className={`pill ${hasAi(cfg) ? '' : 'mut'}`}>{own ? 'Own key' : !!(fromFuel.aiKey || fromFuel.geminiKey) ? 'From Fuel Log' : 'No key'}</span>
+        <span className={`pill ${hasAi(cfg) ? '' : 'mut'}`}>{own ? 'Own key' : hasAi(cfg) ? 'From Fuel Log' : 'No key'}</span>
       </div>
       <p className="small mut">
         {own
-          ? 'Using the keys below. Clear them to use Fuel Log’s again.'
+          ? `Using the keys below${shared ? ' and Fuel Log’s Claude key' : ''}. Clear them to use all of Fuel Log’s again.`
           : hasAi(cfg)
-            ? `Using Fuel Log’s ${[cfg.aiKey && PROVIDER_NAME.deepseek, cfg.geminiKey && PROVIDER_NAME.gemini].filter(Boolean).join(' and ')} key from this phone, so there’s nothing to set up. Change keys in Fuel Log.`
+            ? `Using Fuel Log’s ${using.join(', ').replace(/, ([^,]*)$/, ' and $1')} key${using.length > 1 ? 's' : ''} from this phone, so there’s nothing to set up. Change keys in Fuel Log.`
             : 'Add a key in Fuel Log on this phone and it’s used here too, or add one below.'}
       </p>
       <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -202,8 +204,9 @@ function AiCard() {
           <label className="field">
             <span>Try first</span>
             <select className="input" value={s.aiFirst} onChange={(e) => set({ aiFirst: e.target.value as Provider })}>
-              <option value="deepseek">DeepSeek (TokenHarbor)</option>
-              <option value="gemini">Gemini</option>
+              {PROVIDERS.map((p) => (
+                <option key={p} value={p}>{PROVIDER_NAME[p]}</option>
+              ))}
             </select>
           </label>
           <p className="small mut">Keys stay on this phone and only go to their provider. They’re never synced or exported.</p>

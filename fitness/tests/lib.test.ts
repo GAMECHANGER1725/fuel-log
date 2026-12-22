@@ -290,12 +290,13 @@ describe('badges', () => {
 
 describe('backup', () => {
   it('round-trips without the AI keys', () => {
-    const d = { ...DEFAULT_DATA, settings: { ...DEFAULT_DATA.settings, aiKey: 'secret', geminiKey: 'g' } };
+    const d = { ...DEFAULT_DATA, settings: { ...DEFAULT_DATA.settings, claudeKey: 'secret', aiKey: 'secret', geminiKey: 'g' } };
     const text = exportJson(d);
     expect(text).not.toContain('secret');
     const back = importJson(text);
     expect(back.program).toEqual(DEFAULT_DATA.program);
     expect(back.settings.aiKey).toBe('');
+    expect(back.settings.claudeKey).toBe('');
   });
   it('reads a save from the gym version without losing anything', () => {
     const s = sess('2026-11-12', 'upper-b', [['lat-pulldown', 10, 20]]);

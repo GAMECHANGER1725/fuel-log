@@ -51,12 +51,12 @@ Finishing a workout (`finishWorkout` in the store) runs progression and logs a `
 
 **Readiness.** `readiness.ts` scores 0–100 from last night, yesterday's food and recent load. It sets the Easy band, which cuts sets by about 25%.
 
-**AI coach.** `ai.ts` is Fuel Log's provider code without the food-photo parts (DeepSeek via TokenHarbor plus a Gemini fallback, `complete`, `jsonRule`, `parseJson`). `coach.ts`:
+**AI coach.** `ai.ts` is Fuel Log's provider code without the food-photo parts (Claude first by default through `@anthropic-ai/sdk`, loaded on first use, then DeepSeek via TokenHarbor and Gemini as backups, `complete`, `jsonRule`, `parseJson`). `coach.ts`:
 - `snapshot()` covers training, sleep, Fuel and readiness;
 - prompts and schemas for the weekly check-in (program + sleep), morning briefing, tonight's plan, post-workout, swap and chat;
 - pure parsers (`parseReview`, `parseTonight`, `parseSwap`, …) that route everything through the guards;
 - the `useCoach` store (per device);
-- `currentAi()` uses this app's own keys if set, else Fuel Log's (`aiConfig`).
+- `currentAi()` uses this app's own keys if set, else Fuel Log's (`aiConfig`). Fuel Log's Claude key is used even when another key is set here.
 
 **Sync.** `sync.ts` is adapted from Fuel Log's: its own gist file `fitness-tracker-sync.json`, and it auto-connects once with Fuel Log's token if present. `syncdoc.ts` holds the merge rules:
 - sessions: union by id, newer `upd` wins;

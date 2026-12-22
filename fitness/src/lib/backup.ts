@@ -2,7 +2,8 @@
 // normalize(), which re-validates every field and fills gaps from DEFAULT_DATA.
 
 import type { ActiveWorkout, AppData, Night, PlanDay, Program, ProgramChange, Session, SetLog, Slot } from './types';
-import { DEFAULT_GEMINI_MODEL, DEFAULT_MODEL } from './ai';
+import { DEFAULT_CLAUDE_MODEL, DEFAULT_GEMINI_MODEL, DEFAULT_MODEL } from './ai';
+import { firstOf } from './fuel';
 import { HOME_PROGRAM, PARK_PROGRAM } from './program';
 import { EX } from './exercises';
 import { isKey } from './dates';
@@ -18,11 +19,13 @@ export const DEFAULT_DATA: AppData = {
     workoutTime: '16:30',
     view3d: 'auto',
     theme: 'auto',
+    claudeKey: '',
+    claudeModel: DEFAULT_CLAUDE_MODEL,
     aiKey: '',
     aiModel: DEFAULT_MODEL,
     geminiKey: '',
     geminiModel: DEFAULT_GEMINI_MODEL,
-    aiFirst: 'deepseek',
+    aiFirst: 'claude',
   },
   program: PARK_PROGRAM,
   programLog: [],
@@ -183,11 +186,13 @@ export function normalize(v: unknown): AppData {
       workoutTime: time(s.workoutTime, D.settings.workoutTime),
       view3d: s.view3d === 'on' || s.view3d === 'off' ? s.view3d : 'auto',
       theme: s.theme === 'dark' || s.theme === 'light' ? s.theme : 'auto',
+      claudeKey: str(s.claudeKey, 300),
+      claudeModel: str(s.claudeModel, 80) || D.settings.claudeModel,
       aiKey: str(s.aiKey, 300),
       aiModel: str(s.aiModel, 80) || D.settings.aiModel,
       geminiKey: str(s.geminiKey, 300),
       geminiModel: str(s.geminiModel, 80) || D.settings.geminiModel,
-      aiFirst: s.aiFirst === 'gemini' ? 'gemini' : 'deepseek',
+      aiFirst: firstOf(s),
     },
     program: d.program ? program(d.program, tpl) : tpl,
     programLog: arr(d.programLog).slice(-20).map(change).filter((c): c is ProgramChange => !!c),
@@ -201,7 +206,7 @@ export function normalize(v: unknown): AppData {
 }
 
 export function exportJson(d: AppData): string {
-  const { aiKey: _k, geminiKey: _g, ...settings } = d.settings;
+  const { claudeKey: _c, aiKey: _k, geminiKey: _g, ...settings } = d.settings;
   return JSON.stringify({ app: 'fitness-tracker', v: 1, exportedAt: new Date().toISOString(), data: { ...d, settings } }, null, 1);
 }
 

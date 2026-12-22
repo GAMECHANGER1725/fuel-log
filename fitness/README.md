@@ -41,7 +41,7 @@ The mannequin and the gear (pull-up bar, dip bars, step, mat, chair, bed, stair,
 
 ## The AI coach
 
-It uses the **same key as Fuel Log** (DeepSeek through TokenHarbor, or Gemini). On a phone where Fuel Log has a key, there's nothing to set up. Everything it suggests goes through limits in code (`src/lib/progress.ts`, `src/lib/sleep.ts`):
+It uses the **same key as Fuel Log** (Claude first, with DeepSeek through TokenHarbor and Gemini as backups). On a phone where Fuel Log has a key, there's nothing to set up. Everything it suggests goes through limits in code (`src/lib/progress.ts`, `src/lib/sleep.ts`):
 
 - **Weekly check-in** (by itself, once a week): reads two weeks of workouts, sleep and Fuel Log, then updates your program (swaps, sets, reps, backpack weight, a lighter week) and your **bedtime**, with 3 training and food focus points and 3 sleep habits.
   - The limits: only exercises from the library that work where you train, 1–5 sets, at most 20 hard sets a week per area, weekly volume up 20% at most, and bedtime moving at most 30 min a week within the 8–10 h window before 6:00.

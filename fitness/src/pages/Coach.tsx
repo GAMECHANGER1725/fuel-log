@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../lib/store';
 import { SLEEP_STATUS_LABEL, applyCheckIn, ask, checkIn, currentAi, morningBriefing, reviewDue, undoCheckIn, useCoach } from '../lib/coach';
-import { friendlyError, hasAi, PROVIDER_NAME } from '../lib/ai';
+import { attempts, friendlyError, hasAi, PROVIDER_NAME } from '../lib/ai';
 import { daysBetween, fmtDate } from '../lib/dates';
 import { clock12 } from '../lib/sleep';
 import { Head, Icon, ProfileLink, Switch, toast, useToday } from '../components/ui';
@@ -17,7 +17,7 @@ export default function Coach() {
         <div className="page">
           <section className="card stack" style={{ gap: 10 }}>
             <h2 className="h2">Add your AI key</h2>
-            <p className="small">The coach uses the same key as Fuel Log. Add a TokenHarbor (DeepSeek) or Gemini key in Fuel Log on this phone and it’s picked up here by itself, or paste one in Profile → AI.</p>
+            <p className="small">The coach uses the same key as Fuel Log. Add a Claude, TokenHarbor (DeepSeek) or Gemini key in Fuel Log on this phone and it’s picked up here by itself, or paste one in Profile → AI.</p>
             <div className="row">
               <a className="btn fuel" href="../fuel-log/#/profile">Open Fuel Log</a>
               <a className="btn" href="#/profile">Profile → AI</a>
@@ -247,7 +247,7 @@ function Chat() {
           <Icon name="send" size={18} />
         </button>
       </form>
-      <p className="small dim">Using {cfg.aiKey && cfg.aiFirst === 'deepseek' ? PROVIDER_NAME.deepseek : cfg.geminiKey ? PROVIDER_NAME.gemini : PROVIDER_NAME.deepseek} first. Not medical advice: if something hurts, stop and see a doctor or physio.</p>
+      <p className="small dim">Using {PROVIDER_NAME[attempts(cfg)[0]?.provider ?? 'claude']} first. Not medical advice: if something hurts, stop and see a doctor or physio.</p>
     </section>
   );
 }

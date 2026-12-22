@@ -4,7 +4,7 @@
 // Also picks up Fuel Log's AI keys, so both apps use the same key.
 
 import type { AiConfig, Provider } from './ai';
-import { DEFAULT_GEMINI_MODEL, DEFAULT_MODEL } from './ai';
+import { DEFAULT_CLAUDE_MODEL, DEFAULT_GEMINI_MODEL, DEFAULT_MODEL, hasAi } from './ai';
 
 export const FUEL_STORE = 'fuel-log-v3';
 export const FUEL_SYNC = 'fuel-log-sync';
@@ -160,27 +160,32 @@ export function mergeFuel(a: Raw | null, b: Raw | null): FuelData | null {
   return { targets: newer.targets ?? older?.targets ?? null, weighIns: newer.weighIns.length ? newer.weighIns : (older?.weighIns ?? []), profileKg: newer.profileKg ?? older?.profileKg ?? null, days: summarise(entries) };
 }
 
+/** Which provider goes first in saved settings. Saves from before Claude move to Claude, as Fuel Log does. */
+export const firstOf = (s: Record<string, unknown>): Provider => (s.claudeKey !== undefined && (s.aiFirst === 'deepseek' || s.aiFirst === 'gemini') ? s.aiFirst : 'claude');
+
 /** Fuel Log's AI keys from its save on this device (they never go in its gist). */
 export function fuelAi(text: string | null): Partial<AiConfig> {
   try {
     const s = obj(obj(obj(JSON.parse(text ?? 'null')).state).settings);
     const str = (v: unknown) => (typeof v === 'string' ? v : '');
-    return { aiKey: str(s.aiKey), aiModel: str(s.aiModel), geminiKey: str(s.geminiKey), geminiModel: str(s.geminiModel), aiFirst: (s.aiFirst === 'gemini' ? 'gemini' : 'deepseek') as Provider };
+    return { claudeKey: str(s.claudeKey), claudeModel: str(s.claudeModel), aiKey: str(s.aiKey), aiModel: str(s.aiModel), geminiKey: str(s.geminiKey), geminiModel: str(s.geminiModel), aiFirst: firstOf(s) };
   } catch {
     return {};
   }
 }
 
-/** The keys to use: this app's own if set, otherwise Fuel Log's. */
+/** The keys to use: this app's own if set, otherwise Fuel Log's. Fuel Log's Claude key is used either way, unless there's one here. */
 export function aiConfig(own: AiConfig, fuel: Partial<AiConfig>): AiConfig {
-  const useOwn = !!(own.aiKey.trim() || own.geminiKey.trim());
-  const c = useOwn ? own : { ...own, ...fuel };
+  const c = hasAi(own) ? own : { ...own, ...fuel };
+  const cl = own.claudeKey.trim() ? own : fuel;
   return {
+    claudeKey: cl.claudeKey ?? '',
+    claudeModel: cl.claudeModel || DEFAULT_CLAUDE_MODEL,
     aiKey: c.aiKey ?? '',
     aiModel: c.aiModel || DEFAULT_MODEL,
     geminiKey: c.geminiKey ?? '',
     geminiModel: c.geminiModel || DEFAULT_GEMINI_MODEL,
-    aiFirst: c.aiFirst === 'gemini' ? 'gemini' : 'deepseek',
+    aiFirst: c.aiFirst ?? 'claude',
   };
 }
 

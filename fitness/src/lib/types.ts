@@ -146,6 +146,8 @@ export interface Settings {
   view3d: 'auto' | 'on' | 'off';
   theme: 'auto' | 'dark' | 'light';
   /** Own AI keys; empty = use Fuel Log's. */
+  claudeKey: string;
+  claudeModel: string;
   aiKey: string;
   aiModel: string;
   geminiKey: string;

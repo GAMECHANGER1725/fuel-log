@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { ActiveWorkout, AppData, Night, Place, PlanDay, Profile, Program, ProgramChange, Session, SetLog, Settings } from './types';
+import { aiOf } from './ai';
 import { DEFAULT_DATA, normalize } from './backup';
 import { applyDoc, nightTomb, type SyncDoc } from './syncdoc';
 import { applySession, diffPrograms } from './progress';
@@ -13,7 +14,7 @@ import { mergeImported, nightKey } from './sleep';
 import { keyOf, todayKey } from './dates';
 
 /** Settings that stay on one device and so don't count as a change worth syncing. */
-export const LOCAL_ONLY = ['aiKey', 'aiModel', 'geminiKey', 'geminiModel', 'aiFirst', 'theme', 'view3d'] as const satisfies readonly (keyof Settings)[];
+export const LOCAL_ONLY = ['claudeKey', 'claudeModel', 'aiKey', 'aiModel', 'geminiKey', 'geminiModel', 'aiFirst', 'theme', 'view3d'] as const satisfies readonly (keyof Settings)[];
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const LOG_KEEP = 20;
@@ -147,7 +148,7 @@ export const useStore = create<Store>()(
             const now = Date.now();
             return {
               ...d,
-              settings: { ...d.settings, aiKey: s.settings.aiKey, geminiKey: s.settings.geminiKey },
+              settings: { ...d.settings, claudeKey: s.settings.claudeKey, aiKey: s.settings.aiKey, geminiKey: s.settings.geminiKey },
               tomb: { ...s.tomb, ...d.tomb, ...Object.fromEntries([...gone, ...goneNights].map((k) => [k, now])) },
               mod: now,
             };
@@ -156,8 +157,7 @@ export const useStore = create<Store>()(
           set((s) => {
             const now = Date.now();
             const dead = [...Object.keys(s.sessions), ...Object.keys(s.nights).map(nightTomb)];
-            const { aiKey, aiModel, geminiKey, geminiModel, aiFirst } = s.settings;
-            return { ...DEFAULT_DATA, settings: { ...DEFAULT_DATA.settings, aiKey, aiModel, geminiKey, geminiModel, aiFirst }, tomb: { ...s.tomb, ...Object.fromEntries(dead.map((k) => [k, now])) }, mod: now };
+            return { ...DEFAULT_DATA, settings: { ...DEFAULT_DATA.settings, ...aiOf(s.settings) }, tomb: { ...s.tomb, ...Object.fromEntries(dead.map((k) => [k, now])) }, mod: now };
           }),
       };
     },

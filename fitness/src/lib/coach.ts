@@ -1,4 +1,4 @@
-// AI coach for training, sleep and food, using the same DeepSeek/Gemini keys as Fuel Log.
+// AI coach for training, sleep and food, using the same Claude/DeepSeek/Gemini keys as Fuel Log.
 //
 //  1. Weekly check-in: reads training, progression, sleep and Fuel Log, then proposes program changes
 //     and a bedtime with 3 focus points and 3 sleep habits. The AI only proposes: guardProgram()
