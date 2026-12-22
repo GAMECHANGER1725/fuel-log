@@ -155,7 +155,7 @@ export default function FoodPage() {
 
   const tile = (mode: 'scan' | AiMode, icon: string, title: string, sub: string) => (
     <button className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8, padding: 14, color: 'var(--ink)', textAlign: 'left' }} onClick={() => setSheet(mode)}>
-      <span className="fuel"><Icon name={icon} size={26} /></span>
+      <span className="ico"><Icon name={icon} size={22} /></span>
       <span style={{ fontWeight: 600 }}>{title}</span>
       <span className="mut" style={{ fontSize: 12, marginTop: -6 }}>{sub}</span>
     </button>

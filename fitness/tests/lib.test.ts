@@ -136,6 +136,13 @@ describe('guardProgram', () => {
     const g = guardProgram(HOME_PROGRAM, { days: [{ id: 'upper-a', slots: HOME_PROGRAM.days[0].slots.map((s) => (s.exerciseId === 'pike-pushup' ? { ...s, exerciseId: 'elevated-pike' } : s.exerciseId === 'pack-row' ? { ...s, sets: 3 } : s)) }] }, prof);
     expect(diffPrograms(HOME_PROGRAM, g)).toEqual(['Upper A: Pike push-up → Feet-up pike push-up', 'Backpack row: 4 → 3 sets']);
   });
+
+  it('counts a moved training day or a new rest time as a change, so the store saves it', () => {
+    const week = HOME_PROGRAM.week.map((x, i) => (i === 2 ? HOME_PROGRAM.days[0].id : x));
+    expect(diffPrograms(HOME_PROGRAM, { ...HOME_PROGRAM, week })).toEqual(['Wed: Rest → Upper A']);
+    const days = HOME_PROGRAM.days.map((d, i) => (i ? d : { ...d, slots: d.slots.map((x, j) => (j ? x : { ...x, restS: 45 })) }));
+    expect(diffPrograms(HOME_PROGRAM, { ...HOME_PROGRAM, days })).toHaveLength(1);
+  });
 });
 
 describe('calisthenics park', () => {

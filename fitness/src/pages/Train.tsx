@@ -3,8 +3,8 @@ import { useStore } from '../lib/store';
 import { EX, EXERCISES, PATTERN_LABEL, PLACE_LABEL, canLoad, targetText, usable } from '../lib/exercises';
 import { WEEKDAYS, minutes } from '../lib/program';
 import { records, weeklySets } from '../lib/progress';
-import { fmtDate } from '../lib/dates';
-import { Head, Icon, ProfileLink, Sheet, Stepper, go, toast, useGame, useRoute } from '../components/ui';
+import { addDays, fmtDate, weekStart } from '../lib/dates';
+import { Head, Icon, ProfileLink, Sheet, Stepper, go, toast, useGame, useRoute, useToday } from '../components/ui';
 import { useReadiness } from '../components/data';
 import type { Pattern, PlanDay, Program, Slot } from '../lib/types';
 
@@ -39,6 +39,7 @@ export default function Train() {
 }
 
 function Plan() {
+  const today = useToday();
   const program = useStore((s) => s.program);
   const log = useStore((s) => s.programLog);
   const { setProgram, undoProgram, startWorkout } = useStore.getState();
@@ -51,26 +52,37 @@ function Plan() {
   return (
     <>
       <section className="card stack" style={{ gap: 10 }} aria-label="Weekly schedule">
-        <h2 className="h2">Week</h2>
-        {WEEKDAYS.map((w, i) => (
-          <label key={w} className="row" style={{ justifyContent: 'space-between' }}>
-            <span className="bold" style={{ width: 48 }}>{w}</span>
-            <select
-              className="input"
-              style={{ maxWidth: 220, minHeight: 44 }}
-              value={program.week[i] ?? ''}
-              onChange={(e) => save({ ...program, week: program.week.map((x, j) => (j === i ? e.target.value || null : x)) }, `${w} changed`)}
-            >
-              <option value="">Rest</option>
-              {program.days.map((d) => (
-                <option key={d.id} value={d.id}>{d.name}</option>
-              ))}
-            </select>
-          </label>
-        ))}
-        <p className="small mut">
-          Weekly hard sets: {(Object.keys(wk) as Pattern[]).filter((k) => wk[k]).map((k) => `${PATTERN_LABEL[k].split(' ')[0]} ${wk[k]}`).join(' · ')}
-        </p>
+        <div className="between">
+          <h2 className="h2">Week</h2>
+          <span className="small mut">Tap a day to change it</span>
+        </div>
+        <div className="week">
+          {WEEKDAYS.map((w, i) => {
+            const day = program.days.find((d) => d.id === program.week[i]);
+            return (
+              <label key={w} className={`plan-day${day ? ' on' : ''}${addDays(weekStart(today), i) === today ? ' now' : ''}`}>
+                <b>{day?.name ?? 'Rest'}</b>
+                {w}
+                <select
+                  aria-label={w}
+                  value={program.week[i] ?? ''}
+                  onChange={(e) => save({ ...program, week: program.week.map((x, j) => (j === i ? e.target.value || null : x)) }, `${w} changed`)}
+                >
+                  <option value="">Rest</option>
+                  {program.days.map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </select>
+              </label>
+            );
+          })}
+        </div>
+        <div className="stack rule" style={{ paddingTop: 12, marginTop: 4 }}>
+          <span className="small mut">Hard sets a week</span>
+          <div className="key">
+            {(Object.keys(wk) as Pattern[]).filter((k) => wk[k]).map((k) => <span key={k}>{PATTERN_LABEL[k].split(' ')[0]} <b>{wk[k]}</b></span>)}
+          </div>
+        </div>
       </section>
 
       {last && (

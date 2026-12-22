@@ -56,7 +56,7 @@ export function Rings({ kcal, kcalMax, protein, proteinMax, children }: { kcal: 
     return (
       <>
         <circle cx="84" cy="84" r={r} fill="none" stroke="var(--track)" strokeWidth={w} />
-        <circle cx="84" cy="84" r={r} fill="none" stroke={color} strokeWidth={w} strokeDasharray={`${Math.min(1, frac) * c} ${c}`} transform="rotate(-90 84 84)" style={{ transition: 'stroke-dasharray .5s cubic-bezier(.2,.9,.3,1.2)' }} />
+        <circle cx="84" cy="84" r={r} fill="none" stroke={color} strokeWidth={w} strokeLinecap={frac > 0 ? 'round' : 'butt'} strokeDasharray={`${Math.min(1, frac) * c} ${c}`} transform="rotate(-90 84 84)" style={{ transition: 'stroke-dasharray .5s cubic-bezier(.2,.9,.3,1.2)' }} />
       </>
     );
   };

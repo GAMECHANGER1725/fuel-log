@@ -11,6 +11,7 @@
 
 import type { Exercise, Pattern, PlanDay, Profile, Program, Session, SetLog, Slot } from './types';
 import { EX, canLoad, easier, harder, usable } from './exercises';
+import { WEEKDAYS } from './program';
 
 type Kit = Pick<Profile, 'packMaxKg' | 'hasGrip' | 'place'>;
 
@@ -236,9 +237,14 @@ export function diffPrograms(a: Program, b: Program): string[] {
       if (sa.sets !== sb.sets) bits.push(`${sa.sets} → ${sb.sets} sets`);
       if (sa.low !== sb.low || sa.high !== sb.high) bits.push(`${sa.low}–${sa.high} → ${sb.low}–${sb.high}`);
       if (sa.loadKg !== sb.loadKg) bits.push(`${sa.loadKg} → ${sb.loadKg} kg`);
+      if (sa.restS !== sb.restS) bits.push(`rest ${sa.restS} → ${sb.restS} s`);
       if (bits.length) lines.push(`${name(sb.exerciseId)}: ${bits.join(', ')}`);
     }
   }
+  const dayName = (p: Program, i: number) => p.days.find((d) => d.id === p.week[i])?.name ?? 'Rest';
+  WEEKDAYS.forEach((w, i) => {
+    if ((a.week[i] ?? null) !== (b.week[i] ?? null)) lines.push(`${w}: ${dayName(a, i)} → ${dayName(b, i)}`);
+  });
   if (a.deloadUntil !== b.deloadUntil && b.deloadUntil) lines.push(`Lighter week until ${b.deloadUntil}`);
   return lines;
 }

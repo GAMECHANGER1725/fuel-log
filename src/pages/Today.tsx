@@ -159,11 +159,11 @@ export default function Today() {
     ),
     gap: (
       gap.length > 0 && (
-        <section className="card hot">
+        <section className="card ember">
           <div className="between" style={{ alignItems: 'center' }}>
             <h2 className="h2">Close the gap</h2>
             <button
-              className="btn dark sm"
+              className="btn sm"
               aria-label="Show different ideas"
               onClick={() => {
                 setRound(round + 1);
@@ -173,7 +173,7 @@ export default function Today() {
               <Icon name="refresh" size={16} /> Refresh
             </button>
           </div>
-          <p className="small" style={{ margin: '6px 0 12px' }}>
+          <p className="small mut" style={{ margin: '6px 0 12px' }}>
             {energy(Math.max(0, kLeft), unit)} {unit} and {fmt(Math.max(0, pLeft))} g protein to go. Ideas for <b>{MOMENT_LABEL[momentOf(hour)]}</b>{focus && <>, heavy on <b>{FOCUS_LABEL[focus]}</b> because it’s your lowest</>}.{atSchool ? ' These are easy to eat at school.' : ''} Tap an idea for the recipe, or + to log it.
           </p>
           <div className="stack">
@@ -182,31 +182,22 @@ export default function Today() {
               const isOpen = open === f.id;
               return (
                 <div key={f.id} className="stack" style={{ gap: 6 }}>
-                  <div className="row" style={{ gap: 6 }}>
-                    <button
-                      className="btn dark grow wrap"
-                      aria-expanded={isOpen}
-                      style={{ justifyContent: 'space-between', minHeight: 48, fontWeight: 500, textAlign: 'left', gap: 8 }}
-                      onClick={() => setOpen(isOpen ? null : f.id)}
-                    >
-                      <span className="stack" style={{ gap: 2, minWidth: 0 }}>
-                        <span>{f.name}</span>
-                        <span className="mono fuel">{energy(f.kcal, unit)} {unit} · {f.protein} g</span>
-                      </span>
-                      <span style={{ display: 'flex', flex: 'none', transform: isOpen ? 'rotate(90deg)' : undefined, transition: 'transform .15s' }}><Icon name="right" size={16} /></span>
+                  <div className="idea">
+                    <button className="item-btn" aria-expanded={isOpen} style={{ minHeight: 48, justifyContent: 'center' }} onClick={() => setOpen(isOpen ? null : f.id)}>
+                      <span className="bold">{f.name}</span>
+                      <span className="mono mut">{energy(f.kcal, unit)} {unit} · {f.protein} g protein</span>
                     </button>
-                    <button className="btn dark icon" aria-label={`Log ${f.name}`} onClick={() => addFood(f)}>+</button>
                     <button
-                      className="btn dark icon sm"
-                      style={{ width: 38 }}
+                      className="idea-x"
                       aria-label={`Don't suggest ${f.name}`}
                       onClick={() => {
                         toggleSuggest(f.name);
                         toast(`Won't suggest ${f.name}`, 0, { label: 'Undo', run: () => usePrefs.getState().toggleSuggest(f.name) });
                       }}
                     >
-                      <Icon name="close" size={16} stroke={2.6} />
+                      <Icon name="close" size={16} />
                     </button>
+                    <button className="btn icon primary" style={{ width: 44, minHeight: 44 }} aria-label={`Log ${f.name}`} onClick={() => addFood(f)}><Icon name="plus" size={20} stroke={2.6} /></button>
                   </div>
                   {isOpen && (
                     <div className="stack" style={{ background: 'var(--s1)', color: 'var(--ink)', borderRadius: 18, padding: 14, gap: 12 }}>
@@ -219,12 +210,12 @@ export default function Today() {
             })}
           </div>
           {plan && (
-            <div className="stack" style={{ gap: 8, marginTop: 12, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,.15)' }}>
+            <div className="stack" style={{ gap: 8, marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line2)' }}>
               <span className="small"><b>One way to finish today:</b> {plan.foods.map((f) => f.name).join(' + ')}</span>
               <div className="between" style={{ alignItems: 'center', gap: 8 }}>
-                <span className="mono fuel">{energy(plan.kcal, unit)} {unit} · {fmt(plan.protein)} g</span>
+                <span className="mono mut">{energy(plan.kcal, unit)} {unit} · {fmt(plan.protein)} g protein</span>
                 <button
-                  className="btn dark sm"
+                  className="btn sm"
                   onClick={() => {
                     const ids = s.addEntries(date, plan.foods.map((f) => ({ name: f.name, serving: f.serving, base: { kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat }, qty: 1, source: f.barcode ? ('off' as const) : ('db' as const), foodId: f.id })), plan.foods);
                     toastAdded(`Added ${plan.foods.length} foods`, Math.min(plan.foods.length, XP.mealCap) * XP.meal, date, ids);
@@ -235,7 +226,7 @@ export default function Today() {
               </div>
             </div>
           )}
-          <a href="#/coach" className="btn dark block" style={{ marginTop: 10 }}>
+          <a href="#/coach" className="btn block" style={{ marginTop: 10 }}>
             <Icon name="bolt" size={18} /> 5, 10 and 20 min ideas from your coach
           </a>
         </section>
@@ -249,7 +240,7 @@ export default function Today() {
               <h2 className="h2">Log</h2>
               {ago && <span className="mono mut">Last ate {ago}{ago === 'just now' ? '' : ' ago'}</span>}
             </div>
-            <div className="row" style={{ gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end', marginLeft: 'auto' }}>
+            <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
             {day.entries.length > 0 && (
               <button className="btn sm" aria-pressed={!!picked} onClick={() => setPicked(picked ? null : new Set())}>{picked ? 'Done' : 'Select'}</button>
             )}
@@ -495,28 +486,28 @@ export default function Today() {
             </button>
             <div className="stack grow" style={{ gap: 12 }}>
               <div className="stack" style={{ gap: 2 }}>
-                <span className="mono fuel">Energy</span>
-                <span><span className="num" style={{ fontSize: 24 }}>{energy(t.kcal, unit)}</span><span className="mut small" style={{ whiteSpace: 'nowrap' }}> / {energy(T.kcal, unit)} {unit}</span></span>
+                <span className="key"><span><i style={{ background: 'var(--fuel)' }} />Energy</span></span>
+                <span><span className="num" style={{ fontSize: 28 }}>{energy(t.kcal, unit)}</span>{' '}<span className="mut small" style={{ whiteSpace: 'nowrap' }}>/ {energy(T.kcal, unit)} {unit}</span></span>
                 {pace !== null && (
                   <span className="small" style={{ color: pace < -150 ? 'var(--warn)' : 'var(--mut)' }}>
                     {pace < -150 ? `${energy(-pace, unit)} ${unit} behind pace` : pace > 150 ? `${energy(pace, unit)} ${unit} ahead of pace` : 'On pace'}
                   </span>
                 )}
-                {yesterdayByNow !== null && (
-                  <span className="mono dim" title="Energy eaten yesterday up to this time">
-                    {Math.abs(t.kcal - yesterdayByNow) < 50 ? 'Same as yesterday by now' : `${energy(Math.abs(t.kcal - yesterdayByNow), unit)} ${unit} ${t.kcal > yesterdayByNow ? 'more' : 'less'} than yesterday by now`}
-                  </span>
-                )}
               </div>
               <div className="stack" style={{ gap: 2 }}>
-                <span className="mono pro">Protein</span>
-                <span><span className="num" style={{ fontSize: 24 }}>{fmt(t.protein)}</span><span className="mut small"> / {T.protein} g</span></span>
+                <span className="key"><span><i style={{ background: 'var(--pro)' }} />Protein</span></span>
+                <span><span className="num" style={{ fontSize: 28 }}>{fmt(t.protein)}</span><span className="mut small"> / {T.protein} g</span></span>
                 <span className="mut small">{pLeft > 0 ? `${fmt(pLeft)} g to go` : 'Target hit'}</span>
-                <span className="mono dim">{(t.protein / s.profile.weightKg).toFixed(1)} g/kg of {(T.protein / s.profile.weightKg).toFixed(1)}</span>
-                {sections.length > 0 && <span className="mono dim">{proteinMeals(sections, mealGoal)} meal{proteinMeals(sections, mealGoal) === 1 ? '' : 's'} with {mealGoal} g+</span>}
               </div>
             </div>
           </div>
+          <p className="small mut" style={{ marginTop: 14 }}>
+            {[
+              yesterdayByNow !== null && (Math.abs(t.kcal - yesterdayByNow) < 50 ? 'Same as yesterday by now' : `${energy(Math.abs(t.kcal - yesterdayByNow), unit)} ${unit} ${t.kcal > yesterdayByNow ? 'more' : 'less'} than yesterday by now`),
+              `${(t.protein / s.profile.weightKg).toFixed(1)} of ${(T.protein / s.profile.weightKg).toFixed(1)} g protein per kg`,
+              sections.length > 0 && `${proteinMeals(sections, mealGoal)} meal${proteinMeals(sections, mealGoal) === 1 ? '' : 's'} with ${mealGoal} g+`,
+            ].filter(Boolean).join(' · ')}
+          </p>
           {show('macros') && <div className="grid2 rule" style={{ marginTop: 14, paddingTop: 14, gap: 12 }}>
             <div className="stack" style={{ gap: 6 }}>
               <div className="between"><span className="mono mut">Carbs</span><span className="small">{fmt(t.carbs)} / {T.carbs} g</span></div>
@@ -536,7 +527,11 @@ export default function Today() {
                   <i style={{ width: `${sp.carbs}%`, background: 'var(--carb)' }} />
                   <i style={{ width: `${sp.fat}%`, background: 'var(--fat)' }} />
                 </div>
-                <div className="between"><span className="mono pro">Protein {sp.protein}%</span><span className="mono" style={{ color: 'var(--carb)' }}>Carbs {sp.carbs}%</span><span className="mono mut">Fat {sp.fat}%</span></div>
+                <div className="key" style={{ justifyContent: 'space-between' }}>
+                  <span><i style={{ background: 'var(--pro)' }} />Protein <b>{sp.protein}%</b></span>
+                  <span><i style={{ background: 'var(--carb)' }} />Carbs <b>{sp.carbs}%</b></span>
+                  <span><i style={{ background: 'var(--fat)' }} />Fat <b>{sp.fat}%</b></span>
+                </div>
               </div>
             );
           })()}
@@ -711,8 +706,8 @@ function WeekStrip({ date, today, onPick }: { date: string; today: string; onPic
   return (
     <section className="card tight">
       <div className="between" style={{ marginBottom: 8 }}>
-        <span className="mono mut">This week</span>
-        <span className="mono dim">Energy · protein</span>
+        <h2 className="h2">This week</h2>
+        <span className="key"><span><i style={{ background: 'var(--fuel)' }} />Energy</span><span><i style={{ background: 'var(--pro)' }} />Protein</span></span>
       </div>
       <div className="week">
         {Array.from({ length: 7 }, (_, i) => {

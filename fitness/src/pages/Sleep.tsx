@@ -122,9 +122,9 @@ function Stages({ n }: { n: Night }) {
       <div className="stages" aria-hidden="true">
         {parts.map(([l, v, c]) => (v ? <i key={l} style={{ flex: v, background: c }} /> : null))}
       </div>
-      <span className="small" style={{ color: 'var(--sleep-ink)' }}>
-        {parts.filter(([, v]) => v).map(([l, v]) => `${l} ${v! >= 60 ? hm(v!) : `${v} m`}`).join(' · ')}
-      </span>
+      <div className="key" style={{ color: 'var(--sleep-ink)' }}>
+        {parts.filter(([, v]) => v).map(([l, v, c]) => <span key={l}><i style={{ background: c }} />{l} <b>{v! >= 60 ? hm(v!) : `${v} m`}</b></span>)}
+      </div>
     </div>
   );
 }
